@@ -1,0 +1,15 @@
+{
+    "compilerOptions": {
+        "target": "es2026",
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "noEmit": true,
+    },
+    "include": ["src/**/*.ts", "tests/**/*.ts"]
+}
