@@ -30,13 +30,13 @@ and stops after 12 steps or 15 seconds per action.
 | `backend/src/api/` | Clarisse | serveur Fastify et routes | ✅ fait |
 | `backend/src/config.ts` | Clarisse | lecture du `.env` et des seuils | ✅ fait |
 | `backend/src/tracing/` | Charles (format), Clarisse (écriture) | traces JSONL | ✅ fait, format à valider par Charles |
-| `backend/src/decision/` | Refaël | schémas de décision, Strands Decider, `getDecider` | ⏳ à faire |
+| `backend/src/decision/` | Refaël | schémas de décision, Strands Decider, `getDecider` | ✅ fait |
 | `backend/src/llm/` | William | client Ollama / Gemini, `createLLMClient` | ⏳ à faire |
 | `backend/src/skills/` | William | les 3 skills et leurs prompts, `getSkill` | ⏳ à faire |
 | `backend/src/tools/` | William | outils avec données fictives et permissions, `getTool` | ⏳ à faire |
 | `backend/src/baselines/` | William | `RuleBasedDecider` et `LLMBasedDecider` | ⏳ à faire |
-| `backend/tests/` | Clarisse, Refaël, William (unitaires), Charles (intégration) | tests Vitest (`tests/fakes/` : faux modules) | 🟡 tests de Clarisse faits, autres à faire |
-| `shared/thresholds.json` | Refaël | seuils de confiance, réglés avec les résultats de l'évaluation | ⏳ à faire |
+| `backend/tests/` | Clarisse, Refaël, William (unitaires), Charles (intégration) | tests Vitest (`tests/fakes/` : faux modules) | 🟡 tests de Clarisse et de Refaël faits, autres à faire |
+| `shared/thresholds.json` | Refaël | seuils de confiance, réglés avec les résultats de l'évaluation | ✅ fait |
 | `shared/dataset/` | Eva | `dev.jsonl` et `test.jsonl` | ⏳ à faire |
 | `eval/` | Eva | script d'évaluation, métriques, notebook, graphiques | ⏳ à faire |
 | `frontend/` | Charles | application Streamlit (Live et Offline Replay) | ⏳ à faire |
