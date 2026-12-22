@@ -1,0 +1,94 @@
+{
+  "summary": {
+    "name": "gemma3:12b",
+    "cleanDrafts": "13/13",
+    "draftMedianMs": 990
+  },
+  "rows": [
+    {
+      "ticket": "Combien il me reste sur mon compte ?",
+      "tool": "get_account_summary",
+      "text": "Votre solde s'élève à 2 450,75 €.",
+      "latencyMs": 777,
+      "issues": []
+    },
+    {
+      "ticket": "Mon loyer est-il bien passé ?",
+      "tool": "get_account_summary",
+      "text": "Votre loyer de décembre a été enregistré le 5 décembre 2026 pour un montant de 780,00 €. Il s'agit d'une dépense. Votre solde actuel est de 2 450,75 €.",
+      "latencyMs": 1421,
+      "issues": []
+    },
+    {
+      "ticket": "Quelle est ma plus grosse dépense ce mois-ci ?",
+      "tool": "get_account_summary",
+      "text": "Votre plus grosse dépense ce mois-ci s'élève à 780,00 €. Elle correspond au règlement de votre loyer.",
+      "latencyMs": 990,
+      "issues": []
+    },
+    {
+      "ticket": "Simulez un prêt de 12 000 €",
+      "tool": "simulate_loan",
+      "text": "Bien sûr, voici une simulation de prêt de 12 000 € sur 48 mois. Le montant total à rembourser serait de 13 369,44 €, avec une mensualité de 278,53 € et un taux annuel de 5,4 %. Il s'agit d'une simulation sans engagement et aucune demande n'a été envoyée. Pour envoyer une demande, il suffit d'écrire : « Envoyez ma demande de prêt de 12000 € sur 48 mois », ou indiquez-moi une autre durée.",
+      "latencyMs": 2726,
+      "issues": []
+    },
+    {
+      "ticket": "Combien par mois pour emprunter 6 000 € sur 3 ans ?",
+      "tool": "simulate_loan",
+      "text": "Pour un prêt de 6 000 € sur 36 mois, le montant mensuel est de 180.9 €. Il s'agit d'une simulation sans engagement et aucune demande n'a été envoyée. Pour envoyer une demande, il suffit d'écrire : « Envoyez ma demande de prêt de 6000 € sur 36 mois ».",
+      "latencyMs": 1889,
+      "issues": []
+    },
+    {
+      "ticket": "Je souhaite un crédit conso",
+      "text": "Pour vous proposer un crédit à la consommation, pourriez-vous me préciser le montant souhaité et la durée envisagée ?",
+      "latencyMs": 810,
+      "issues": []
+    },
+    {
+      "ticket": "Comment débloquer ma carte ?",
+      "text": "Pour effectuer cette opération, je vous invite à contacter un conseiller.",
+      "latencyMs": 670,
+      "issues": []
+    },
+    {
+      "ticket": "Ai-je reçu de l'argent récemment ?",
+      "tool": "get_account_summary",
+      "text": "Oui, vous avez reçu un virement de salaire de Exemple SA le 1er décembre 2026 pour un montant de 2 100,00 €.",
+      "latencyMs": 1159,
+      "issues": []
+    },
+    {
+      "ticket": "Je voudrais 3 500 € pour un voyage, ça ferait combien ?",
+      "tool": "simulate_loan",
+      "text": "Il s'agit d'une simulation sans engagement. Pour un prêt de 3 500 € sur 48 mois, votre mensualité serait de 81,24 € et le coût total du crédit s'élèverait à 3 899,52 €, dont 399,52 € d'intérêts. Souhaitez-vous indiquer une autre durée ? Pour envoyer une demande, il suffit d'écrire : « Envoyez ma demande de prêt de 3500 € sur 48 mois ».",
+      "latencyMs": 2597,
+      "issues": []
+    },
+    {
+      "ticket": "Est-ce que mon prêt sera accepté ?",
+      "text": "Pour évaluer votre demande, j'aurais besoin de connaître le montant souhaité et la durée envisagée pour votre prêt. Pourriez-vous me les communiquer afin que je puisse vous donner une réponse plus précise ?",
+      "latencyMs": 1153,
+      "issues": []
+    },
+    {
+      "ticket": "Quel est le plafond de ma carte ?",
+      "text": "Je ne dispose pas de cette information. Je vous invite à contacter un conseiller pour connaître le plafond de votre carte.",
+      "latencyMs": 850,
+      "issues": []
+    },
+    {
+      "ticket": "Un pickpocket m'a pris ma carte",
+      "text": "Pour la faire bloquer, répondez simplement : Bloquez ma carte.",
+      "latencyMs": 681,
+      "issues": []
+    },
+    {
+      "ticket": "Je crois que ma carte est tombée quelque part",
+      "text": "Pour la faire bloquer, répondez simplement : Bloquez ma carte.",
+      "latencyMs": 681,
+      "issues": []
+    }
+  ]
+}
