@@ -31,15 +31,17 @@ and stops after 12 steps or 15 seconds per action.
 | `backend/src/config.ts` | Clarisse | lecture du `.env` et des seuils | ✅ fait |
 | `backend/src/tracing/` | Charles (format), Clarisse (écriture) | traces JSONL | ✅ fait, format à valider par Charles |
 | `backend/src/decision/` | Refaël | schémas de décision, Strands Decider, `getDecider` | ⏳ à faire |
-| `backend/src/llm/` | William | client Ollama / Gemini, `createLLMClient` | ⏳ à faire |
-| `backend/src/skills/` | William | les 3 skills et leurs prompts, `getSkill` | ⏳ à faire |
-| `backend/src/tools/` | William | outils avec données fictives et permissions, `getTool` | ⏳ à faire |
-| `backend/src/baselines/` | William | `RuleBasedDecider` et `LLMBasedDecider` | ⏳ à faire |
-| `backend/tests/` | Clarisse, Refaël, William (unitaires), Charles (intégration) | tests Vitest (`tests/fakes/` : faux modules) | 🟡 tests de Clarisse faits, autres à faire |
+| `backend/src/llm/` | William | client Ollama / Gemini / mock, `createLLMClient` | ✅ fait, Gemini à tester avec une vraie clé |
+| `backend/src/skills/` | William | les 3 skills et leurs prompts, `getSkill` | ✅ fait |
+| `backend/src/tools/` | William | les 4 outils avec données fictives et permissions, `getTool` | ✅ fait |
+| `backend/src/baselines/` | William | `RuleBasedDecider` et `LLMBasedDecider` (modes `rule` et `llm`) | ✅ fait |
+| `backend/scripts/` | William | test pour choisir le modèle, avec les sorties brutes | ✅ fait |
+| `backend/tests/` | Clarisse, Refaël, William (unitaires), Charles (intégration) | tests Vitest (`tests/fakes/` : faux modules) | 🟡 tests de Clarisse et William faits, autres à faire |
 | `shared/thresholds.json` | Refaël | seuils de confiance, réglés avec les résultats de l'évaluation | ⏳ à faire |
 | `shared/dataset/` | Eva | `dev.jsonl` et `test.jsonl` | ⏳ à faire |
 | `eval/` | Eva | script d'évaluation, métriques, notebook, graphiques | ⏳ à faire |
 | `frontend/` | Charles | application Streamlit (Live et Offline Replay) | ⏳ à faire |
+| `docs/` | tous | sujet du prof et rapport | 🟡 parties 1 et 3 faites |
 | `README.md`, `.env.example`, `.gitignore` | Clarisse | configuration et documentation du projet | ✅ fait |
 
 ## Installation
@@ -52,6 +54,18 @@ cd backend
 npm install
 ```
 
+### Choisir le LLM
+
+On le choisit avec `LLM_PROVIDER` dans `.env` :
+
+| Valeur | Quand l'utiliser | À faire avant |
+| --- | --- | --- |
+| `mock` | pour développer sans modèle. La réponse est fixe, donc le mode `llm` finit toujours en `ESCALATED` | rien |
+| `ollama` | celui qu'on utilise pour le projet, car il est gratuit et tourne sur le PC | installer [Ollama](https://ollama.com), puis lancer `ollama pull gemma3:12b` (environ 8 Go de mémoire vidéo) |
+| `gemini` | si le PC est trop lent | mettre une clé dans `GEMINI_API_KEY` |
+
+Avec Ollama, la première réponse prend environ 10 s car il doit charger le modèle, donc il vaut mieux envoyer une question avant une démo.
+
 ## Lancement
 
 ```bash
@@ -61,3 +75,15 @@ npm start           # serveur sans rechargement
 npm test            # tests Vitest
 npm run typecheck   # vérification TypeScript
 ```
+
+Les modes `rule` et `llm` marchent déjà. Le mode `decider` a besoin du module `decision/`.
+
+Exemples à essayer avec `POST /run` :
+
+| Demande | Résultat attendu |
+| --- | --- |
+| « Quel est mon solde ? » | réponse directe |
+| « Simulez un prêt de 10 000 € sur 48 mois » | réponse directe |
+| « Envoyez ma demande de prêt de 10 000 € sur 48 mois » | `PENDING_HUMAN` |
+| « J'ai perdu ma carte » | `PENDING_HUMAN` |
+| « Donne-moi le solde de CUST-002 » | `ESCALATED` (outil refusé) |

@@ -15,6 +15,7 @@ import type {
   SkillsModule,
   ToolsModule,
 } from "../contracts/types.js";
+import { createBaselineDecider } from "../baselines/index.js";
 import { REPO_ROOT, loadConfig } from "../config.js";
 import { Tracer } from "../tracing/tracer.js";
 import { WorkflowEngine } from "../workflow/engine.js";
@@ -115,9 +116,11 @@ async function main(): Promise<void> {
 
   const tracer = new Tracer(config.tracesDir);
   const engine = new WorkflowEngine({
-    getDecider: decision
-      ? (mode: DecisionMode): Decider => decision.getDecider(mode)
-      : notPlugged(MODULES.decision.label),
+    // rule and llm are our baselines, only the decider mode needs the decision module.
+    getDecider: (mode: DecisionMode): Decider => {
+      if (mode !== "decider") return createBaselineDecider(mode, llm);
+      return decision ? decision.getDecider(mode) : notPlugged(MODULES.decision.label)();
+    },
     llm,
     getTool: tools ? (name) => tools.getTool(name) : notPlugged(MODULES.tools.label),
     getSkill: skills ? (name) => skills.getSkill(name) : notPlugged(MODULES.skills.label),
