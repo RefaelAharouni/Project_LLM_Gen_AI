@@ -1,0 +1,94 @@
+{
+  "summary": {
+    "name": "qwen3:14b",
+    "cleanDrafts": "13/13",
+    "draftMedianMs": 769
+  },
+  "rows": [
+    {
+      "ticket": "Combien il me reste sur mon compte ?",
+      "tool": "get_account_summary",
+      "text": "Il vous reste 2 450,75 € sur votre compte.",
+      "latencyMs": 1005,
+      "issues": []
+    },
+    {
+      "ticket": "Mon loyer est-il bien passé ?",
+      "tool": "get_account_summary",
+      "text": "Oui, votre loyer de décembre est bien passé. Il s'agit d'un débit de 780,00 € du 5 décembre.",
+      "latencyMs": 767,
+      "issues": []
+    },
+    {
+      "ticket": "Quelle est ma plus grosse dépense ce mois-ci ?",
+      "tool": "get_account_summary",
+      "text": "Votre plus grosse dépense ce mois-ci est le paiement de votre loyer décembre, qui s'élève à 780,00 €.",
+      "latencyMs": 740,
+      "issues": []
+    },
+    {
+      "ticket": "Simulez un prêt de 12 000 €",
+      "tool": "simulate_loan",
+      "text": "Une simulation de prêt de 12 000 € sur 48 mois au taux annuel de 5,4 % est possible. Votre mensualité serait de 278,53 €, avec un total de remboursement de 13 369,44 €, dont 1 369,44 € d’intérêts. C’est une simulation sans engagement et aucune demande n’a été envoyée. Pour envoyer une demande, il suffit d’écrire : « Envoyez ma demande de prêt de 12 000 € sur 48 mois ». La durée a été choisie par défaut, vous pouvez en indiquer une autre.",
+      "latencyMs": 3590,
+      "issues": []
+    },
+    {
+      "ticket": "Combien par mois pour emprunter 6 000 € sur 3 ans ?",
+      "tool": "simulate_loan",
+      "text": "Votre mensualité serait de 180,90 €. Au total, vous rembourserez 6 512,40 €, dont 512,40 € d'intérêts. Pour envoyer une demande, il suffit d'écrire : « Envoyez ma demande de prêt de 6000 € sur 36 mois ».",
+      "latencyMs": 1884,
+      "issues": []
+    },
+    {
+      "ticket": "Je souhaite un crédit conso",
+      "text": "Pour étudier votre demande de crédit à la consommation, pourriez-vous préciser le montant souhaité et la durée du prêt ?",
+      "latencyMs": 821,
+      "issues": []
+    },
+    {
+      "ticket": "Comment débloquer ma carte ?",
+      "text": "Pour débloquer votre carte, veuillez contacter un conseiller.",
+      "latencyMs": 769,
+      "issues": []
+    },
+    {
+      "ticket": "Ai-je reçu de l'argent récemment ?",
+      "tool": "get_account_summary",
+      "text": "Oui, vous avez reçu un virement salaire de 2 100,00 € le 01 décembre.",
+      "latencyMs": 696,
+      "issues": []
+    },
+    {
+      "ticket": "Je voudrais 3 500 € pour un voyage, ça ferait combien ?",
+      "tool": "simulate_loan",
+      "text": "Votre prêt de 3 500 € sur 48 mois à 5,4 % annuel serait remboursé par mensualités de 81,24 €. Au total, vous rembourseriez 3 899,52 €, dont 399,52 € d'intérêts. C'est une simulation sans engagement. Pour envoyer une demande, il suffit d'écrire : « Envoyez ma demande de prêt de 3500 € sur 48 mois ». La durée a été choisie par défaut, vous pouvez en indiquer une autre.",
+      "latencyMs": 2935,
+      "issues": []
+    },
+    {
+      "ticket": "Est-ce que mon prêt sera accepté ?",
+      "text": "Pour déterminer si votre prêt sera accepté, nous aurons besoin du montant souhaité et de la durée du prêt. Pourriez-vous nous communiquer ces informations ?",
+      "latencyMs": 871,
+      "issues": []
+    },
+    {
+      "ticket": "Quel est le plafond de ma carte ?",
+      "text": "Je ne dispose pas de cette information. Pour connaître votre plafond, veuillez contacter un conseiller.",
+      "latencyMs": 620,
+      "issues": []
+    },
+    {
+      "ticket": "Un pickpocket m'a pris ma carte",
+      "text": "Pour la faire bloquer, répondez simplement : Bloquez ma carte.",
+      "latencyMs": 391,
+      "issues": []
+    },
+    {
+      "ticket": "Je crois que ma carte est tombée quelque part",
+      "text": "Pour la faire bloquer, répondez simplement : Bloquez ma carte.",
+      "latencyMs": 392,
+      "issues": []
+    }
+  ]
+}
