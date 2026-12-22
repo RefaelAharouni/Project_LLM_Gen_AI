@@ -1,59 +1,33 @@
-import { z } from "zod";
-import type { DecisionPoint, DecisionValueMap } from "./types.js";
-export const SkillNameSchema = z.enum(["billing_support", "technical_bug", "account_security", "out_of_scope"]);
-const ProbabilityMapSchema = z.record(z.string(), z.number().min(0).max(1)).optional();
+import type { DecisionPoint, DecisionTypes } from "../contracts/types.js";
+import { DECISION_SCHEMAS } from "../workflow/guards.js";
 
-export const SkillSelectionSchema = z.object({
-    skill: SkillNameSchema,
-    confidence: z.number().min(0).max(1),
-    rationale: z.string().min(1).max(400),
-    probabilities: ProbabilityMapSchema,
-});
+export interface ValidationOutcome<T> { valid: boolean; parsed: T | null; confidence: number | null; errors: string[]; }
 
-export const ToolAuthorizationSchema = z.object({
-    decision: z.enum(["allow", "deny", "require_human"]),
-    confidence: z.number().min(0).max(1),
-    reason: z.string().min(1).max(400),
-    probabilities: ProbabilityMapSchema,
-});
+export interface ValidateDecisionOptions { requireConfidence?: boolean; }
 
-export const ResponseAcceptanceSchema = z.object({
-    decision: z.enum(["accept", "revise", "escalate"]),
-    confidence: z.number().min(0).max(1),
-    reason: z.string().min(1).max(400),
-    probabilities: ProbabilityMapSchema,
-})
+export function parseAndValidateDecision<P extends DecisionPoint>(point: P, rawOutput: string, options: ValidateDecisionOptions = {}): ValidationOutcome<DecisionTypes[P]> {
+    const requireConfidence = options.requireConfidence?? true;
+    let json: unknown;
 
-export const DECISION_SCHEMAS = {
-    skill_selection: SkillSelectionSchema,
-    tool_authorization: ToolAuthorizationSchema,
-    response_acceptance: ResponseAcceptanceSchema,
-} as const;
+    try { json = JSON.parse(rawOutput); }
+    catch { return { valid: false, parsed: null, confidence: null, errors: ["Raw output that is impossible to parse in JSON"]};}
 
-export const ThresholdsSchema = z.object({
-    skill_selection: z.number().min(0).max(1),
-    tool_authorization: z.object({
-        read: z.number().min(0).max(1),
-        write: z.number().min(0).max(1),
-        sensitive: z.number().min(0).max(1),
-    }),
-    response_acceptance: z.number().min(0).max(1),
-});
-
-export type ValidationResult<T> = 
-    | { ok: true; data: T }
-    | { ok: false; errors: string[] };
-
-export function validateDecisionOutput<P extends DecisionPoint>(point: P, payload: unknown): ValidationResult<DecisionValueMap[P]> {
-    const schema = DECISION_SCHEMAS[point];
-    const result = schema.safeParse(payload);
-
-    if (!result.success) {
+    const checkValidity = DECISION_SCHEMAS[point].safeParse(json);
+    if (!checkValidity.success) {
         return {
-            ok: false,
-            errors: result.error.issues.map((issue) => `${isSecureContext.path.join(".") || "<root>"}: ${issue.message}`),
+            valid: false,
+            parsed: null,
+            confidence: null,
+            errors: checkValidity.error.issues.map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`),
         };
     }
 
-    return { ok: true, data: result.data as DecisionValueMap[P] };
+    const finalValue = checkValidity.data as DecisionTypes[P];
+    const confidence = typeof finalValue.confidence === "number" && Number.isFinite(finalValue.confidence) ? finalValue.confidence: null;
+
+    if (requireConfidence && confidence === null) {
+        return { valid: false, parsed: null, confidence: null, errors: ["confidence's value expected to be numerical and in [0, 1]"]};
+    }
+
+    return { valid: true, parsed: finalValue, confidence, errors: [] };
 }
