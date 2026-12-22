@@ -1,29 +1,31 @@
 {
-  "name": "backend",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "directories": {
-    "test": "tests"
+  "name": "typed-decision-layer-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend du conseiller bancaire : workflow typé, couche de décision et API Fastify.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
   },
   "scripts": {
+    "dev": "tsx watch src/api/server.ts",
+    "start": "tsx src/api/server.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "build": "tsc --noEmit"
+    "test:watch": "vitest"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
   "dependencies": {
-    "zod": "^4.6.7"
+    "dotenv": "16.6.1",
+    "fastify": "5.12.10",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "light-my-request": "6.6.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
-    "tsx": "^4.23.16",
-    "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
-  },
-  "allowScripts": {
-    "esbuild@0.28.2": true
+    "@types/node": "20.19.43",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
   }
 }
