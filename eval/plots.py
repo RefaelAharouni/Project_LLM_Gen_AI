@@ -6,12 +6,12 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import Patch
+from matplotlib.ticker import PercentFormatter
 
-from run_experiments import MODES, RESULTS
+from run_experiments import MODES, RESULTS, batch_modes
 
-COLORS = ("#3457A4", "#078473", "#B65020")
-LABELS = ("Rules", "LLM", "Typed decider")
+COLORS = ("#50789B", "#D28B49", "#63956C")
+LABELS = ("Rule-based", "LLM-based", "Typed Decider")
 CHARTS = {
     "accuracy": ("Decision accuracy", [
         ("skill_accuracy", "Skill selection", "%"),
@@ -34,38 +34,56 @@ CHARTS = {
 }
 
 
-def draw(rows, name, title, panels, folder, batch):
-    fig, axes = plt.subplots(1, len(panels), figsize=(12, 4.5))
-    fig.subplots_adjust(left=.05, right=.97, top=.69, bottom=.22, wspace=.23)
-    fig.text(.05, .89, title, fontsize=19, weight="bold", color="#172D43")
-    fig.text(.05, .82, batch, fontsize=10, color="#516477")
-    fig.legend([Patch(color=c) for c in COLORS], LABELS, ncol=3, frameon=False,
-               loc="upper right", bbox_to_anchor=(.98, .96))
-    for ax, (key, label, unit) in zip(axes, panels):
-        values = [float(r[key]) if r[key] else None for r in rows]
-        if any(v is not None and (not math.isfinite(v) or v < 0 or
-                                  (unit == "%" and v > 1)) for v in values):
-            raise ValueError(f"Invalid value in {key}")
-        limit = 1 if unit == "%" else max((v or 0 for v in values)) or 1
-        ax.set(xlim=(0, limit * 1.35), ylim=(-.6, 2.6), xticks=[], yticks=[])
-        ax.set_title(label, loc="left", fontsize=12, weight="bold", pad=10)
-        ax.spines[:].set_visible(False)
-        for y, value, color in zip((2, 1, 0), values, COLORS):
-            ax.barh(y, limit, height=.54, color="#EDF1F6")
-            if value is None:
-                ax.text(.03 * limit, y, "N/A", va="center", color="#516477")
-                continue
-            ax.barh(y, value, height=.54, color=color)
-            text = f"{value:.1%}" if unit == "%" else f"{value:.3g} {unit}".strip()
-            ax.text(value + .025 * limit, y, text, va="center", fontsize=10)
-    field = {"resources": "runs_with_token_counts", "errors": "complete_traces"}.get(name, "responses")
-    coverage = "     ".join(f"{label} {r[field]}/{r['attempted']}" for label, r in zip(LABELS, rows))
-    fig.text(.05, .115, f"Run coverage     {coverage}", fontsize=10)
-    note = "N/A = unavailable or undefined. Each panel uses its own scale."
-    if name == "errors":
-        note += "   Excess calls are a lower bound based on allowed call counts."
-    fig.text(.05, .055, note, fontsize=9, color="#516477")
-    fig.savefig(folder / f"{name}.png", dpi=180, bbox_inches="tight")
+def draw(rows, name, title, panels, folder):
+    # Keep costs on a separate axis only when a price was supplied.
+    if name == "resources":
+        panels = [p for p in panels if any(r[p[0]] for r in rows)] or panels[:1]
+    groups = [[p] for p in panels] if name == "resources" else [panels]
+    fig, axes = plt.subplots(1, len(groups), figsize=(8, 3.8), squeeze=False)
+    fig.suptitle(title, fontsize=14, y=.98)
+    fig.subplots_adjust(top=.77, bottom=.16, left=.11, right=.97, wspace=.38)
+    for ax, group in zip(axes[0], groups):
+        unit = group[0][2]
+        width = .64 / len(rows)
+        ax.set_axisbelow(True)
+        ax.grid(axis="y", color=".9", linewidth=.7)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.tick_params(labelsize=9, length=0, pad=6)
+        ax.set_xticks(range(len(group)), [label for _, label, _ in group])
+        if unit == "%":
+            ax.set_ylim(0, 1.14)
+            ax.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+        elif unit == "ms":
+            ax.set_ylabel("Seconds")
+        for i, row in enumerate(rows):
+            method = MODES.index(row["mode"])
+            for j, (key, _, _) in enumerate(group):
+                value = float(row[key]) if row[key] else None
+                if value is not None and (not math.isfinite(value) or value < 0 or
+                                          (unit == "%" and value > 1)):
+                    raise ValueError(f"Invalid value in {key}")
+                if unit == "ms" and value is not None:
+                    value /= 1000
+                x = j + (i - (len(rows)-1)/2) * width
+                color = COLORS[method]
+                ax.bar(x, value or 0, width=.9*width, color=color,
+                       label=LABELS[method] if j == 0 else None)
+                if value is None:
+                    text = "N/A"
+                elif unit == "%":
+                    text = f"{value:.1%}".replace(".0%", "%")
+                else:
+                    text = f"{value:.4g}"
+                if value == 0:
+                    ax.plot(x, 0, marker="o", color=color, clip_on=False, zorder=3)
+                ax.annotate(text, (x, value or 0), xytext=(0, 5),
+                            textcoords="offset points", ha="center", fontsize=9)
+        if unit != "%":
+            ax.set_ylim(0, ax.get_ylim()[1] * 1.15)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(.5, .92),
+               ncol=len(rows), frameon=False, fontsize=10)
+    fig.savefig(folder / f"{name}.png", dpi=160)
     plt.close(fig)
 
 
@@ -87,13 +105,13 @@ def main():
         parser.error(f"Run metrics.py for {batch.name} first.")
     with path.open(encoding="utf-8", newline="") as file:
         data = list(csv.DictReader(file))
-    if sorted(r.get("mode", "") for r in data) != sorted(MODES):
-        parser.error("Expected one row each for rule, llm and decider.")
+    if sorted(r.get("mode", "") for r in data) != sorted(batch_modes(batch)):
+        parser.error("Expected one row per selected method.")
     rows = sorted(data, key=lambda r: MODES.index(r["mode"]))
     folder = batch / "figures"
     folder.mkdir(exist_ok=True)
     for name, (title, panels) in CHARTS.items():
-        draw(rows, name, title, panels, folder, f"{args.dataset.upper()}   /   {batch.name}")
+        draw(rows, name, title, panels, folder)
     print(f"{len(CHARTS)} charts saved to {folder}")
 
 

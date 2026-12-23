@@ -5,7 +5,7 @@ import math
 from pathlib import Path
 from statistics import mean, median
 
-from run_experiments import MODES, RESULTS
+from run_experiments import batch_modes, RESULTS
 from validate_dataset import SIZES
 
 
@@ -106,12 +106,14 @@ def main():
     path = root / args.batch / "raw.jsonl" if args.batch else paths[-1]
     if path not in paths:
         parser.error("Unknown batch")
-    groups = {mode: {} for mode in MODES}
+    groups = {mode: {} for mode in batch_modes(path.parent)}
     scenarios = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         row = json.loads(line)
         scenario = row["scenario"]
         key = scenario["id"]
+        if row["mode"] not in groups:
+            parser.error("Unexpected mode for this batch")
         group = groups[row["mode"]]
         if key in group or scenarios.setdefault(key, scenario) != scenario:
             parser.error(f"Duplicate or inconsistent scenario: {key}")
