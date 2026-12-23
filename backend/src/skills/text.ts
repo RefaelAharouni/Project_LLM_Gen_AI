@@ -1,34 +1,41 @@
 /** Reads the information in the customer's message with simple rules, without the LLM. */
 
-/** Lower case, without accents, with normal spaces and apostrophes. */
+const DIGITS = String.raw`(?:\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+|\d+)`;
+/** "€10,000" or "EUR 10000". We skip "10,000 € 48 months", because there the € is for the number before it. */
+const CURRENCY_FIRST = new RegExp(
+  String.raw`(?<!\d ?k? ?)(?:€|\beur(?:os?)?\b) ?(${DIGITS}(?:\.\d{1,2})?(?: ?k\b)?)(?![.,]?\d)`,
+  "g",
+);
+
+/** Lower case, with normal spaces and apostrophes, and the currency always after the number ("€10,000" → "10,000 €"). */
 export function normalize(text: string): string {
   return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
     .toLowerCase()
-    .replace(/œ/g, "oe")
     .replace(/[’`]/g, "'")
     .replace(/\s+/g, " ")
+    .replace(CURRENCY_FIRST, "$1 €")
     .trim();
 }
 
-const NUMBER = String.raw`(\d{1,3}(?:[ .]\d{3})+|\d+)(?:,(\d{1,2}))?\s?(k)?`;
-const CURRENCY = String.raw`\s?(?:€|euros?\b|eur\b)`;
+const NUMBER = String.raw`(?<![\d.,])(${DIGITS})(?:\.(\d{1,2}))?(?: ?(k)\b)?`;
+const CURRENCY = String.raw` ?(?:€|euros?\b|eur\b)`;
 /** To be sure that the number is not a duration or the start of a longer number. */
-const NOT_DURATION = String.raw`(?![\d.,]|\s?(?:mois|ans?|annees?|mensualites?|%)\b)`;
+const NOT_DURATION = String.raw`(?![.,]?\d|[ -]?(?:months?|years?|monthly|instal?lments?)\b| ?%)`;
 
 function toAmount(match: RegExpMatchArray): number {
   const [, whole = "", decimals = "0", thousands] = match;
-  return Number(`${whole.replace(/[ .]/g, "")}.${decimals}`) * (thousands ? 1000 : 1);
+  return Number(`${whole.replace(/[ ,]/g, "")}.${decimals}`) * (thousands ? 1000 : 1);
 }
 
 /**
  * Amount of the loan, or undefined if we are not sure.
- * We look for "un prêt de X" first, because the message can have other amounts like a salary.
+ * We look for "a loan of X" or "a X loan" first, because the message can have other amounts like a salary.
  */
 export function parseLoanAmount(ticket: string): number | undefined {
   const text = normalize(ticket);
-  const attached = text.match(new RegExp(String.raw`(?:prets?|credits?|emprunt\w*)(?: (?:de|d'un montant de))? ${NUMBER}(?:${CURRENCY}|${NOT_DURATION})`));
+  const attached =
+    text.match(new RegExp(String.raw`\b(?:loans?|credits?|borrow\w*)(?: (?:application|request))?(?: (?:of|for))? ${NUMBER}(?:${CURRENCY}|${NOT_DURATION})`)) ??
+    text.match(new RegExp(String.raw`${NUMBER}(?:${CURRENCY}|(?<=k)) (?:\w+ )?(?:loan|credit)\b`));
   if (attached) return toAmount(attached);
   const amounts = new Set([...text.matchAll(new RegExp(`${NUMBER}${CURRENCY}`, "g"))].map(toAmount));
   return amounts.size === 1 ? [...amounts][0] : undefined;
@@ -36,40 +43,40 @@ export function parseLoanAmount(ticket: string): number | undefined {
 
 /** Duration in months, or undefined if we are not sure. */
 export function parseDurationMonths(ticket: string): number | undefined {
-  const matches = normalize(ticket).matchAll(/\b(\d{1,3})\s?(mois|mensualites?|ans?|annees?)\b/g);
-  const months = new Set([...matches].map(([, n, unit]) => Number(n) * (unit?.startsWith("a") ? 12 : 1)));
+  const matches = normalize(ticket).matchAll(/\b(\d{1,3})[ -]?(months?|years?|(?:monthly )?payments?|instal?lments?)\b/g);
+  const months = new Set([...matches].map(([, n, unit]) => Number(n) * (unit?.startsWith("y") ? 12 : 1)));
   return months.size === 1 ? [...months][0] : undefined;
 }
 
 /** Last 4 digits of the card, only if the message really talks about a card number. */
 export function parseCardLast4(ticket: string): string | undefined {
   const text = normalize(ticket);
-  return text.match(/(?:terminant|finissant|finit|termine) par (?:le |les chiffres )?(\d{4})\b/)?.[1]
-    ?? text.match(/\bcartes?(?: bancaire| bleue)?(?: (?:n°|no|numero))? ?(\d{4})\b/)?.[1];
+  return text.match(/\b(?:ending|ends) (?:in|with) (?:the digits )?(\d{4})\b/)?.[1]
+    ?? text.match(/\bcards?(?: (?:number|no\.?))? ?(\d{4})\b/)?.[1];
 }
 
 /** Looks for the pattern after removing the phrases that say the opposite. */
-function matches(text: string, pattern: RegExp, cancelledBy: RegExp): boolean {
+export function matches(text: string, pattern: RegExp, cancelledBy: RegExp): boolean {
   return pattern.test(text.replace(cancelledBy, " "));
 }
 
-const SUBMIT_VERBS = "(?:envo[iy]|soumet|depos|transmet|souscri)\\w*";
+const SUBMIT_VERBS = "(?:send|submit|forward|apply|take out)";
 const SUBMIT = new RegExp(
   [
-    String.raw`\b${SUBMIT_VERBS}`,
-    String.raw`\b(?:faire|fais|formuler|lance[rz]?|valide[rz]?|confirme[rz]?) (?:une|ma|la) demande`,
-    String.raw`\bje prends (?:le|ce|votre) (?:pret|credit)`,
+    String.raw`\b(?:send|submit|forward|apply)\b`,
+    String.raw`\btake out (?:a|the|this|my) (?:\w+ )?(?:loan|credit)\b`,
+    String.raw`\b(?:make|start|launch|validate|confirm) (?:a|my|the) (?:loan |credit )?(?:application|request)\b`,
+    String.raw`\bi(?:'ll| will) take (?:the|this|your) (?:loan|credit)\b`,
   ].join("|"),
 );
 const NOT_SUBMIT = new RegExp(
   [
-    // Negation: "sans envoyer", "ne veux pas encore envoyer", "avant de déposer".
-    String.raw`\b(?:sans|ne|n'|pas|avant de|avant d')(?: ?\w+){0,3}? ?\b${SUBMIT_VERBS}`,
-    // Already done or just a question: "j'ai déjà envoyé", "comment déposer".
-    String.raw`\bai (?:deja )?(?:envoye|depose|transmis|soumis|souscrit)\w*`,
-    String.raw`\bcomment (?:\w+ )?(?:envoyer|soumettre|deposer|transmettre|souscrire|faire une demande)`,
-    // The customer wants us to send something else: "envoyez-moi une simulation".
-    String.raw`\benvo[iy]\w*(?:[ -]moi)? (?:une |la |des |les )?(?:simulation|information|documentation|brochure)s?`,
+    // Negation: "without sending", "don't want to send", "before submitting".
+    String.raw`\b(?:without|not|never|before|\w+n't)(?: \w+){0,3}? ${SUBMIT_VERBS}\b`,
+    // Just a question: "how do I submit", "did you send", "if I apply".
+    String.raw`\b(?:(?:how|did) (?:\w+ ){1,3}?|if i )${SUBMIT_VERBS}\b`,
+    // The customer wants us to send something else: "send me a simulation".
+    String.raw`\bsend(?: me)?(?: (?:a|an|the|some))? (?:simulation|information|documentation|brochure)s?\b`,
   ].join("|"),
   "g",
 );
@@ -81,29 +88,34 @@ export function wantsLoanSubmission(ticket: string): boolean {
 
 type BlockReason = "lost" | "stolen" | "fraud" | "other";
 
-const STOLEN = /\bvol(?:e|ee|es|ees|er)?\b|\bderob|\barrach/;
+const STOLEN = /\b(?:stolen|stole|steal|theft|robbed|snatched)\b/;
 
-const OPERATIONS = "(?:achat|paiement|operation|debit|transaction|retrait)s?";
+const OPERATIONS = "(?:purchase|payment|operation|debit|transaction|withdrawal)s?";
+const NOT_BY_ME = "(?:not|never|\\w+n't) (?:make|made|authori[sz]ed?|recogni[sz]e)";
 const FRAUD = new RegExp(
   [
-    String.raw`\b(?:fraud|pirat|escroqu|arnaqu)`,
-    String.raw`\ba (?:mon|notre) insu\b`,
-    // "des achats que je n'ai pas faits", "un paiement inconnu"
-    String.raw`\b${OPERATIONS}\b.{0,40}\b(?:pas (?:fait|effectue|autorise|valide|reconnu)|ne reconnais pas|inconnu|suspect)`,
-    String.raw`\bne reconnais pas\b.{0,30}\b${OPERATIONS}\b`,
-    // "quelqu'un utilise ma carte", but not "j'utilise ma carte"
-    String.raw`\b(?:quelqu'un|on|une personne|il|elle) (?:utilise|a utilise|a pris|se sert de|s'est servi de) (?:ma|la) (?:carte|cb)\b`,
+    String.raw`\b(?:fraud|hack|scam)`,
+    String.raw`\bwithout (?:my|our) knowledge\b`,
+    // "purchases that I did not make", "an unknown payment"
+    String.raw`\b${OPERATIONS}\b.{0,40}\b(?:${NOT_BY_ME}|unknown|suspicious)\b`,
+    String.raw`\b(?:${NOT_BY_ME}|unknown|suspicious)\b.{0,30}\b${OPERATIONS}\b`,
+    // "someone is using my card", but not "I use my card"
+    String.raw`\b(?:someone|somebody|he|she|they)(?: else)? (?:is using|uses|used|has used|took|has taken) (?:my|the) (?:\w+ )?card\b`,
   ].join("|"),
 );
 
 const LOST =
-  /\bperdue?s?\b|\bperte\b|\begare|\bdisparu|\bintrouvable|\bavale|\bne (?:re)?trouve (?:plus|pas)\b|\bpas (?:encore )?retrouve|\bsais (?:plus|pas) ou\b/;
-const NOT_LOST = /\bpas (?:encore )?perdue?s?\b|\b(?:perdu|oublie) (?:mon|le) (?:code|mot de passe)/g;
+  /\blost\b|\bloss\b|\bmisplaced\b|\bdisappeared\b|\bmissing\b|\bswallowed\b|\b(?:can't|cannot|can not|couldn't) find\b|\b(?:not|haven't) found\b|\b(?:not|don't) know where\b/;
+const NOT_LOST = /\b(?:not|never|\w+n't) (?:yet )?lost\b|\b(?:lost|can't find|cannot find) (?:my|the) (?:\w+ )?(?:pin|code|password)\b/g;
 
-// "bloquée" and "débloquer" are not in the list, because they do not ask to block the card.
-const BLOCK = /\b(?:bloqu|desactiv|suspend)(?:er|ez|e|re|ons)\b|\bopposition\b|\bhors service\b/;
-// We removed the accents, so "on a bloqué" looks like the order "bloque".
-const NOT_BLOCK = /\b(?:ai|a|ont|avez|est|ete) (?:\w+ )?bloque\b|\bne (?:\w+ )?(?:pas )?bloqu\w+|\bne fai\w+ pas opposition|\bsans bloquer|\bpas (?:de |d')?(?:bloquer|opposition)/g;
+// "blocked" and "unblock" are not in the list, because they do not ask to block the card.
+const BLOCK_VERBS = "(?:block|deactivate|disable|suspend|freeze|cancel)";
+const BLOCK = new RegExp(String.raw`\b(?:block|deactivate|disable|suspend|freeze)\b|\bcancel (?:my|the|this) (?:\w+ )?card\b|\bout of service\b`);
+// "Do not block my card", "Why did you block my card?"
+const NOT_BLOCK = new RegExp(
+  String.raw`\b(?:do not|don't|never|without)(?: want to)? ${BLOCK_VERBS}\b|\bdid (?:\w+ ){1,2}?${BLOCK_VERBS}\b`,
+  "g",
+);
 
 /**
  * Why the card must be blocked, or undefined if the customer does not ask for it.
@@ -111,8 +123,8 @@ const NOT_BLOCK = /\b(?:ai|a|ont|avez|est|ete) (?:\w+ )?bloque\b|\bne (?:\w+ )?(
  */
 export function parseBlockReason(ticket: string): BlockReason | undefined {
   const text = normalize(ticket);
-  // "J'ai retrouvé ma carte": it is not lost anymore.
-  if (/\bai retrouve/.test(text)) return undefined;
+  // "I found my card": it is not lost anymore.
+  if (/\bi(?:'ve| have)?(?: just| finally)? found (?:it|(?:my|the) (?:\w+ )?card)\b/.test(text)) return undefined;
   if (STOLEN.test(text)) return "stolen";
   if (FRAUD.test(text)) return "fraud";
   if (matches(text, LOST, NOT_LOST)) return "lost";

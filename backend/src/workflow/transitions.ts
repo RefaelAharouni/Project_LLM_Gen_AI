@@ -26,7 +26,7 @@ export class InvalidTransitionError extends Error {
     readonly from: WorkflowState,
     readonly to: WorkflowState,
   ) {
-    super(`Transition interdite : ${from} → ${to}`);
+    super(`Forbidden transition: ${from} → ${to}`);
     this.name = "InvalidTransitionError";
   }
 }

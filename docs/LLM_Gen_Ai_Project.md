@@ -64,165 +64,161 @@ We also added safeguards to protect customers even more:
 | Limited time and steps | At most 12 steps and 15 seconds per action, then the request stops. | A request cannot loop forever or block the system. |
 We made several choices to build the workflow. First, we wrote the list of allowed steps ourselves. With only nine steps, a simple list is enough, and it stays easy to read, test and explain. Second, the program checks permissions, not the AI: the AI can suggest an action, but the program always decides whether it is allowed. Third, when a tool fails, we do not retry it automatically, so we never block a card or send a loan request twice by mistake. Finally, for loan requests, the right tool is chosen from the customer's message: a simple simulation is done directly, while sending a request waits for a human's approval.
 
-Domaine ?
+Domain?
 
-**Personne 1 — Architecture et workflow** **(Clarisse)**
+**Person 1 — Architecture and workflow** **(Clarisse)**
 
-**Code :**
+**Code:**
 
-- Initialisation du projet TypeScript / Node.js.
+- Set up the TypeScript / Node.js project.
 
-- Architecture modulaire.
+- Modular architecture.
 
-- Gestion des états et des transitions.
+- States and transitions.
 
-- Limitation du nombre d'étapes et de tentatives.
+- Limit on the number of steps and tries.
 
-- Intégration finale des modules.
+- Final integration of the modules.
 
-- README et configuration du projet.
+- README and configuration of the project.
 
-**Rapport (2 pages) :** contexte, problématique, objectifs, diagramme d'architecture et description du workflow.
+**Report (2 pages):** context, problem, goals, architecture diagram and description of the workflow.
 
-**Personne 2 — Moteur de décision typé** **(Refaël)**
+**Person 2 — Typed decision engine** **(Refaël)**
 
-**Code :**
+**Code:**
 
-- Intégration du modèle de décision (Strands Decider ou Jev, par exemple).
+- Integration of the decision model (Strands Decider or Jev, for example).
 
-- Définition des schémas de décision.
+- Definition of the decision schemas.
 
-- Implémentation des trois points de décision obligatoires : sélection du skill, autorisation de l'outil et acceptation de la réponse.
+- The three required decision points: choice of the skill, authorization of the tool and acceptance of the answer.
 
-- Validation des sorties.
+- Validation of the outputs.
 
-- Seuils de confiance.
+- Confidence thresholds.
 
-- Mécanisme de fallback et d'escalade humaine.
+- Fallback and escalation to a human.
 
-**Rapport (2 pages) :** fonctionnement du moteur de décision, schémas typés, justification du modèle et gestion de l'incertitude.
+**Report (2 pages):** how the decision engine works, typed schemas, why we chose the model and how we handle uncertainty.
 
-**Personne 3 — LLM, skills et baselines** **(William)**
+**Person 3 — LLM, skills and baselines** **(William)**
 
-**Code :**
+**Code:**
 
-- Intégration de Gemini ou Ollama.
+- Integration of Gemini or Ollama.
 
-- Développement des trois skills réutilisables.
+- The three reusable skills.
 
-- Développement des outils associés.
+- The tools that go with them.
 
-- Validation des entrées et sorties des outils.
+- Validation of the inputs and outputs of the tools.
 
-- Gestion des permissions.
+- Permissions.
 
-- Implémentation des deux méthodes de référence : Rule-based Routing et LLM-based Routing.
+- The two reference methods: rule-based routing and LLM-based routing.
 
-**Rapport (2 pages) :** choix du LLM, description des skills et des outils, présentation des méthodes de référence.
+**Report (2 pages):** choice of the LLM, description of the skills and tools, presentation of the reference methods.
 
-**Personne 4 — Évaluation et expérimentation** **(Eva)**
+**Person 4 — Evaluation and experiments** **(Eva)**
 
-**Code :**
+**Code:**
 
-- Structuration du dataset annoté.
+- Structure of the annotated dataset.
 
-- Séparation des données de développement et de test.
+- Separation of the development and test data.
 
-- Automatisation des expériences.
+- Automatic experiments.
 
-- Comparaison des trois méthodes de décision.
+- Comparison of the three decision methods.
 
-- Calcul des métriques : accuracy, latence, coût, qualité des escalades, sorties invalides et appels inutiles.
+- Computation of the metrics: accuracy, latency, cost, quality of the escalations, invalid outputs and useless calls.
 
-- Génération des tableaux et graphiques.
+- Tables and charts.
 
-**Rapport (2 pages) :** présentation du dataset, protocole expérimental, résultats et interprétation des performances.
+**Report (2 pages):** presentation of the dataset, experimental protocol, results and interpretation of the performance.
 
-**Personne 5 — Interface, traces et robustesse** **(Charles)**
+**Person 5 — Interface, traces and robustness** **(Charles)**
 
-**Code :**
+**Code:**
 
-- Développement de l'interface Streamlit.
+- Streamlit interface.
 
-- Connexion au backend.
+- Connection to the backend.
 
-- Journalisation des décisions et des appels d'outils.
+- Log of the decisions and tool calls.
 
-- Affichage des traces et des scores de confiance.
+- Display of the traces and confidence scores.
 
-- Interface de validation humaine.
+- Interface for the human approval.
 
-- Tests d'intégration et simulation des cas d'échec.
+- Integration tests and simulation of failures.
 
-**Rapport (2 pages) :** fonctionnement de l'application, traçabilité, analyse des cas d'échec, limites, améliorations et conclusion.
+**Report (2 pages):** how the application works, traceability, analysis of the failures, limits, improvements and conclusion.
 
 ---
 
-La répartition de ta collègue est **très propre** : les frontières sont claires, le fait de confier les *baselines* à P3 décharge bien P2 et P4, et l'interface de validation humaine chez P5 va faire une grosse différence à la soutenance.
+The split of the work is **clear**: giving the *baselines* to P3 leaves more time to P2 and P4, and the human approval interface of P5 will make a big difference in the final presentation.
 
-Avant de lancer le code, je ferais juste **4 petits ajustements** pour éviter les blocages :
+Before we start the code, **4 small changes** avoid getting blocked:
 
- 
+- **Pages of the report:** 5 × 2 pages = 10 pages, so there is no space left for the table of **individual contributions**, the **use of AI tools** and the references (required by the subject). It is better to have **about 1.6–1.7 pages each**, and to keep about 1.5 pages in common (introduction and problem + contributions + use of AI + references).
 
-- **Le budget pages du rapport :** 5 × 2 pages = 10 pages, ça ne laisse plus de place pour le tableau des **contributions individuelles**, l'**usage des outils IA** et les références (obligatoires dans le sujet). Passez plutôt à **~1,6–1,7 page chacun**, et gardez ~1,5 page commune (intro/problématique + contributions + usage IA + biblio).
+- **Deliverables without an owner:** say clearly who does the ***offline replay*** **mode** (P5), the **5–8 min demo video** (P5 does the editing, everyone records their part) and the **10–15 slides** (2–3 slides each, P1 or P5 makes the design consistent).
 
-- **Les livrables orphelins :** ajoutez explicitement qui gère le **mode** ***offline replay*** (P5), la **vidéo de démo 5–8 min** (P5 coordonne le montage, chacun enregistre son passage) et le **slide deck de 10–15 slides** (2–3 slides chacun, P1 ou P5 unifie le design).
+- **Applying the permissions:** P3 defines the permission *matrix* (which skill can call which tool, and with which risk), but the workflow engine of **P1** must **apply** it in the code before it runs the tool.
 
-- **L'application des permissions :** P3 définit la *matrice* de permissions (quel skill a le droit d'appeler quel outil, et à quel niveau de risque), mais c'est le moteur de workflow de **P1** qui doit l'**appliquer** en dur à l'exécution avant d'exécuter l'outil.
+- **The traces:** P5 should not add the log at the end. P5 defines the JSONL format of the traces, and **P1** writes to it directly at each change of state.
 
-- **L'interface de trace :** P5 ne doit pas bricoler la journalisation après coup. P5 définit le format JSONL des traces, et **P1** y écrit directement à chaque transition d'état.
+**1. Target architecture: one TS + Python repository**
 
-**1. Architecture cible : un monorepo TS + Python**
-
-Pour respecter à la fois la contrainte **TypeScript/Node.js** du Projet 6 et les livrables **Streamlit / notebook Python**, la manière la plus propre est un seul repo avec une **petite API HTTP locale** (Fastify ou Express sur localhost:3000) qui sert de pont unique :
-
- 
+To respect both the **TypeScript/Node.js** constraint of Project 6 and the **Streamlit / Python notebook** deliverables, the cleanest way is one repository with a **small local HTTP API** (Fastify or Express on localhost:3000), which is the only bridge between the two:
 
 project6-typed-decision/
 
-├── backend/                  # Cœur en TypeScript / Node.js (P1, P2, P3)
+├── backend/                  # Core in TypeScript / Node.js (P1, P2, P3)
 
 │   ├── src/
 
-│   │   ├── api/              # Serveur HTTP Fastify/Express (P1)
+│   │   ├── api/              # Fastify/Express HTTP server (P1)
 
-│   │   ├── workflow/         # Machine à états, gardes, retries, timeouts (P1)
+│   │   ├── workflow/         # State machine, guards, retries, timeouts (P1)
 
-│   │   ├── decision/         # Client Strands Decider, schémas Zod, seuils, fallback (P2)
+│   │   ├── decision/         # Strands Decider client, Zod schemas, thresholds, fallback (P2)
 
-│   │   ├── llm/              # Client Ollama / Gemini switchable via .env (P3)
+│   │   ├── llm/              # Ollama / Gemini client, chosen in .env (P3)
 
-│   │   ├── skills/           # 3 skills + prompts + schemas (P3)
+│   │   ├── skills/           # 3 skills + prompts + schemas (P3)
 
-│   │   ├── tools/            # Outils mockés déterministes + permissions (P3)
+│   │   ├── tools/            # Fake deterministic tools + permissions (P3)
 
-│   │   ├── baselines/        # Rule-based & LLM-based routing (P3)
+│   │   ├── baselines/        # Rule-based & LLM-based routing (P3)
 
-│   │   └── tracing/          # Logger JSONL + format de trace (P5 spec, P1 hook)
+│   │   └── tracing/          # JSONL logger + trace format (P5 spec, P1 hook)
 
-│   └── tests/                # Unitaires (P1, P2, P3) + intégration (P5)
+│   └── tests/                # Unit (P1, P2, P3) + integration (P5)
 
-├── shared/                   # Contrats partagés figés au Jour 1
+├── shared/                   # Shared contracts, fixed on day 1
 
-│   ├── thresholds.json       # Seuils de confiance éditables sans recompiler
+│   ├── thresholds.json       # Confidence thresholds, can be changed without compiling
 
-│   ├── dataset/              # dev.jsonl, test.jsonl (P4)
+│   ├── dataset/              # dev.jsonl, test.jsonl (P4)
 
-│   └── traces/               # Logs JSONL enregistrés (pour replay P5 & analyse P4)
+│   └── traces/               # Saved JSONL logs (for the P5 replay & the P4 analysis)
 
-├── eval/                     # Python : runner, métriques, notebook, graphiques (P4)
+├── eval/                     # Python: runner, metrics, notebook, charts (P4)
 
-├── frontend/                 # Python : app Streamlit Live + Offline Replay (P5)
+├── frontend/                 # Python: Streamlit app, Live + Offline Replay (P5)
 
 ├── .env.example
 
 └── README.md
 
-**2. Le contrat commun à figer à 5 dès le Jour 1**
+**2. The common contract to fix together on day 1**
 
-Toute l'équipe peut travailler en parallèle sans s'attendre si vous figez deux choses tout de suite :
+The whole team can work at the same time without waiting if we fix two things right away:
 
-1. **Une interface unique pour les 3 moteurs de décision** — comme ça, P4 peut lancer la même batterie de tests sur rule, llm et decider simplement en passant un paramètre, sans changer le workflow :
+1. **One interface for the 3 decision engines**, so P4 can run the same tests on rule, llm and decider by changing one parameter, without changing the workflow:
 
 export type DecisionMode = "rule" | "llm" | "decider";
 
@@ -236,11 +232,11 @@ export type DecisionPoint =
 
 export interface DecisionOutcome<T> {
 
-  rawOutput: unknown;          // Sortie brute (utile pour compter les invalid outputs)
+  rawOutput: unknown;          // Raw output (useful to count the invalid outputs)
 
-  parsed: T | null;            // Null si échec de validation Zod
+  parsed: T | null;            // Null if the Zod validation fails
 
-  confidence: number | null;   // 0..1 si fourni par le modèle, sinon null
+  confidence: number | null;   // 0..1 if the model gives it, otherwise null
 
   valid: boolean;
 
@@ -260,112 +256,110 @@ export interface Decider {
 
 }
 
-2. **Les 4 endpoints HTTP minimaux** entre TypeScript et Python :
+2. **The 4 minimal HTTP endpoints** between TypeScript and Python:
 
-  - POST /run — lance un scénario (input, mode) et retourne soit la réponse finale + traceId, soit un statut PENDING_HUMAN si le workflow est mis en pause.
+  - POST /run — starts a scenario (input, mode) and returns the final answer + traceId, or the PENDING_HUMAN status if the workflow is paused.
 
-  - POST /run/:runId/resume — reprend un run mis en pause après la décision humaine de Streamlit (approve / reject / escalate).
+  - POST /run/:runId/resume — resumes a paused run after the human decision in Streamlit (approve / reject / escalate).
 
-  - POST /eval — mode sans pause interactive (retourne immédiatement ESCALATED ou FALLBACK pour que le script Python de P4 tourne en batch sans bloquer).
+  - POST /eval — mode without an interactive pause (returns ESCALATED or FALLBACK right away, so P4's Python script can run in batch without blocking).
 
-  - GET /traces/:traceId — renvoie la trace JSON complète (et le backend écrit aussi dans shared/traces/*.jsonl).
+  - GET /traces/:traceId — returns the complete JSON trace (and the backend also writes to shared/traces/*.jsonl).
 
-**3. Plan d'implémentation concret par personne**
+**3. Plan for each person**
 
-**Personne 1 — Architecture & Workflow (backend/src/workflow, backend/src/api)**
+**Person 1 — Architecture & Workflow (backend/src/workflow, backend/src/api)**
 
-- **Machine à états simple et lisible :** inutile d'ajouter une lib lourde comme XState. Un enum WorkflowState (RECEIVED, SKILL_DECIDED, TOOL_AUTH_CHECK, TOOL_EXECUTED, RESPONSE_DRAFTED, PENDING_HUMAN, DONE, ESCALATED, FAILED) + une Map stricte ALLOWED_TRANSITIONS suffisent et sont super faciles à défendre à l'oral.
+- **Simple state machine that is easy to read:** no need for a big library like XState. A WorkflowState enum (RECEIVED, SKILL_DECIDED, TOOL_AUTH_CHECK, TOOL_EXECUTED, RESPONSE_DRAFTED, PENDING_HUMAN, DONE, ESCALATED, FAILED) + a strict ALLOWED_TRANSITIONS Map are enough and easy to defend in the presentation.
 
-- **Garde-fous d'exécution :** une boucle while avec maxSteps, un compteur retries par appel réseau/décision, un AbortController pour les timeouts et une fonction assertTransition(from, to) + assertToolPermission(skill, tool) qui lève une erreur explicite avant toute exécution.
+- **Guards:** a while loop with maxSteps, a retry counter for each network call or decision, an AbortController for the timeouts, and the functions assertTransition(from, to) + assertToolPermission(skill, tool), which throw a clear error before anything runs.
 
-- **Stockage d'état pour la pause humaine :** une simple Map<string, RunState> en mémoire (côté serveur Node) suffit largement pour la démo PENDING_HUMAN puis /resume, sans base de données à installer.
+- **State during the human pause:** a simple Map<string, RunState> in memory (on the Node server) is enough for the demo of PENDING_HUMAN then /resume, with no database to install.
 
-- **Configuration & reproductibilité :** dotenv + .env.example, scripts npm run dev, npm test, npm run build propres, versions figées (package-lock.json et requirements.txt).
+- **Configuration & reproducibility:** dotenv + .env.example, clean npm run dev, npm test and npm run build scripts, fixed versions (package-lock.json and requirements.txt).
 
-**Personne 2 — Moteur de décision typé (backend/src/decision)**
+**Person 2 — Typed decision engine (backend/src/decision)**
 
-- **Schémas Zod stricts** pour les 3 points de décision obligatoires :
+- **Strict Zod schemas** for the 3 required decision points:
 
-  - skill_selection : choix parmi les 3 skills + out_of_scope + score de confiance.
+  - skill_selection: one of the 3 skills + out_of_scope + confidence score.
 
-  - tool_authorization : allow | deny | require_human + raison courte.
+  - tool_authorization: allow | deny | require_human + short reason.
 
-  - response_acceptance : accept | revise | escalate + confiance.
+  - response_acceptance: accept | revise | escalate + confidence.
 
-- **Intégration du moteur :** isole l'adaptateur HTTP vers votre instance locale Strands Decider (ou un mock configurable par env si quelqu'un développe sur un laptop léger sans le serveur lancé).
+- **Integration of the engine:** separate the HTTP adapter to the local Strands Decider (or a mock chosen in the env if someone develops on a small laptop without the server).
 
-- **Logique d'incertitude & seuils externalisés :** lis les seuils depuis shared/thresholds.json (un seuil différent par point de décision — par exemple plus strict sur tool_authorization pour un outil sensible que sur skill_selection). Ça permettra à P4 de tester plusieurs seuils automatiquement sans toucher au code TS.
+- **Uncertainty & thresholds outside the code:** read the thresholds from shared/thresholds.json (a different one for each decision point, for example stricter for tool_authorization with a sensitive tool than for skill_selection). Then P4 can test several thresholds automatically without changing the TS code.
 
-- **Fallback explicite :** distingue bien **deux types d'échecs** dans le code et dans le rapport :
+- **Clear fallback:** make the difference between **two types of failures** in the code and in the report:
 
-  1. Sortie invalide (JSON cassé / échoue au parsing Zod / timeout) → retry borné (1 fois max), sinon ESCALATED.
+  1. Invalid output (broken JSON / fails the Zod parsing / timeout) → limited retry (1 time max), otherwise ESCALATED.
 
-  2. Sortie valide mais confiance inférieure au seuil → PENDING_HUMAN (en mode interactif) ou ESCALATED (en mode batch éval).
+  2. Valid output but confidence below the threshold → PENDING_HUMAN (interactive mode) or ESCALATED (batch mode for the evaluation).
 
-**Personne 3 — LLM, Skills, Outils & Baselines (backend/src/llm, skills, tools, baselines)**
+**Person 3 — LLM, Skills, Tools & Baselines (backend/src/llm, skills, tools, baselines)**
 
-- **Client LLM interchangeable :** une interface LLMClient.generate(prompt) avec deux implémentations derrière une variable d'env (LLM_PROVIDER=ollama|gemini). Même en travaillant avec Ollama pour la reproductibilité, prévoir Gemini en secours si un PC rame. Retourne systématiquement { text, latencyMs, inputTokens, outputTokens }.
+- **LLM client that can be changed:** one interface LLMClient.generate(prompt) with two implementations behind an env variable (LLM_PROVIDER=ollama|gemini). Even if we work with Ollama for reproducibility, keep Gemini as a backup if a computer is too slow. It always returns { text, latencyMs, inputTokens, outputTokens }.
 
-- **3 skills + outils mockés déterministes :** reste sur un domaine riche en risques différents (ex. support tickets : *facturation*, *bug technique*, *accès/sécurité*). Stocke les fausses données (commandes, comptes, base FAQ) dans des fichiers JSON statiques pour que les tests et l'évaluation soient **100 % déterministes**.
+- **3 skills + fake deterministic tools:** stay on a domain with different risks (e.g. support tickets: *billing*, *technical bug*, *access/security*). Keep the fake data (orders, accounts, FAQ) in static JSON files so the tests and the evaluation are **100% deterministic**.
 
-- **Validation I/O & matrice de permissions :** chaque outil expose son inputSchema Zod, son outputSchema Zod et un objet permission (risk: "read" | "write" | "sensitive", allowedSkills: [...]). C'est P1 qui vérifie cet objet avant d'invoquer l'outil.
+- **I/O validation & permission matrix:** each tool gives its Zod inputSchema, its Zod outputSchema and a permission object (risk: "read" | "write" | "sensitive", allowedSkills: [...]). P1 checks this object before calling the tool.
 
-- **Les 2 baselines (même interface Decider) :**
+- **The 2 baselines (same Decider interface):**
 
-  - RuleBasedDecider : règles déterministes (mots-clés, regex, longueur, présence de montant) — rapide, zéro coût, zéro sortie invalide, mais fragile sur l'ambiguïté.
+  - RuleBasedDecider: deterministic rules (keywords, regex, length, presence of an amount) — fast, no cost, no invalid output, but weak when the request is ambiguous.
 
-  - LLMBasedDecider : prompt demandant du JSON structuré **sans réparation magique cachée** (juste extraction du JSON brut puis passage dans le validateur Zod de P2). Comme ça, le taux réel de *invalid outputs* du LLM sera mesuré honnêtement par P4.
+  - LLMBasedDecider: a prompt that asks for structured JSON **without any hidden repair** (we only extract the raw JSON and give it to P2's Zod validator). This way, P4 measures the real rate of *invalid outputs* of the LLM.
 
-**Personne 4 — Évaluation & Expérimentation (eval/, shared/dataset)**
+**Person 4 — Evaluation & Experiments (eval/, shared/dataset)**
 
-- **Format du dataset (dev.jsonl / test.jsonl) :** chaque scénario contient l'entrée utilisateur, le contexte éventuel, et la vérité terrain pour **chacun des 3 points de décision** (expected_skill, expected_tool_auth, expected_final_action), plus un tag de difficulté (nominal, ambiguous, out_of_scope, risky_tool, prompt_injection). Visez **30 à 40 scénarios** (ex. 12 dev, 24 test) — c'est très au-dessus du minimum de 20 et ça donne des pourcentages propres.
+- **Dataset format (dev.jsonl / test.jsonl):** each scenario has the user's input, the context if there is one, and the correct answer for **each of the 3 decision points** (expected_skill, expected_tool_auth, expected_final_action), plus a difficulty tag (nominal, ambiguous, out_of_scope, risky_tool, prompt_injection). Aim for **30 to 40 scenarios** (e.g. 12 dev, 24 test): it is well above the minimum of 20 and gives clean percentages.
 
-- **Automatisation du benchmark :** un script Python run_eval.py lit test.jsonl, appelle POST /eval pour chaque mode (rule, llm, decider), et sauvegarde **toutes les sorties brutes** dans eval/results/raw_*.jsonl (crucial pour le barème).
+- **Automatic benchmark:** a Python script run_eval.py reads test.jsonl, calls POST /eval for each mode (rule, llm, decider), and saves **all the raw outputs** in eval/results/raw_*.jsonl (very important for the grade).
 
-- **Métriques & graphiques dans le notebook :**
+- **Metrics & charts in the notebook:**
 
-  - Accuracy globale + par point de décision (skill, tool_auth, acceptance).
+  - Global accuracy + accuracy for each decision point (skill, tool_auth, acceptance).
 
-  - Taux de sorties invalides (!valid).
+  - Rate of invalid outputs (!valid).
 
-  - Taux d'appels d'outils inutiles ou dangereux (faux positifs sur allow).
+  - Rate of useless or dangerous tool calls (false positives on allow).
 
-  - Qualité d'escalade (*precision / recall* sur les cas où l'humain était vraiment attendu).
+  - Quality of the escalations (*precision / recall* on the cases where a human was really needed).
 
-  - Latence (médiane / p95), tokens/coût estimé.
+  - Latency (median / p95), estimated tokens/cost.
 
-  - **Bonus qui rapporte gros :** un graphique *seuil de confiance vs accuracy / taux d'escalade* (balayage sur dev puis validation sur test), pour prouver qu'une sortie typée valide ne garantit pas une bonne décision.
+  - **Bonus that is worth it:** a chart *confidence threshold vs accuracy / escalation rate* (tried on dev, then checked on test), to show that a valid typed output does not guarantee a good decision.
 
-**Personne 5 — Interface Streamlit, Traces & Robustesse (frontend/, backend/src/tracing, backend/tests)**
+**Person 5 — Streamlit interface, Traces & Robustness (frontend/, backend/src/tracing, backend/tests)**
 
-- **Schéma de trace JSONL :** une ligne (ou un objet par run) contenant runId, timestamp, mode, steps[] (chaque transition, décision brute, résultat Zod, confiance, outil appelé, résultat d'autorisation, action finale).
+- **JSONL trace schema:** one line (or one object per run) with runId, timestamp, mode, steps[] (each transition, raw decision, Zod result, confidence, tool called, authorization result, final action).
 
-- **App Streamlit en 2 onglets/modes :**
+- **Streamlit app with 2 tabs/modes:**
 
-  - **Mode Live :** sélection du mode (rule / llm / decider), input utilisateur (ou sélection rapide de scénarios de démo pré-remplis), barre latérale affichant les **étapes + scores de confiance + statut Zod**, et bloc **Validation humaine** (boutons *Approuver / Rejeter / Escalader*) qui apparaît dès que l'API renvoie PENDING_HUMAN.
+  - **Live mode:** choice of the mode (rule / llm / decider), user input (or quick choice of ready-made demo scenarios), sidebar with the **steps + confidence scores + Zod status**, and a **human approval** block (*Approve / Reject / Escalate* buttons) that appears when the API returns PENDING_HUMAN.
 
-  - **Mode Offline Replay :** menu déroulant qui lit les fichiers de shared/traces/ et rejoue un run complet pas à pas (zéro dépendance au serveur LLM pendant la soutenance si problème réseau/GPU).
+  - **Offline Replay mode:** a menu that reads the files of shared/traces/ and replays a complete run step by step (no need for the LLM server during the presentation if there is a network/GPU problem).
 
-- **Tests d'intégration & simulations de pannes (Vitest/Jest) :** 3–4 tests automatisés qui injectent un faux Decider :
+- **Integration tests & simulation of failures (Vitest/Jest):** 3–4 automatic tests with a fake Decider:
 
-  1. Cas nominal complet (passant jusqu'à DONE).
+  1. Complete normal case (until DONE).
 
-  2. Sortie corrompue / hors schéma → doit déclencher le fallback et **ne jamais** appeler l'outil.
+  2. Broken output / outside the schema → must start the fallback and **never** call the tool.
 
-  3. Confiance basse → doit passer en PENDING_HUMAN / ESCALATED.
+  3. Low confidence → must go to PENDING_HUMAN / ESCALATED.
 
-  4. Timeout / boucle infinie → stoppé par maxSteps.
+  4. Timeout / infinite loop → stopped by maxSteps.
 
-- **Éviter les fuites de données :** ajoutez un contrôle rapide dans les tests/doc (.gitignore vérifié, aucune clé API ni donnée personnelle réelle dans les traces et le dataset).
+- **Avoid data leaks:** add a quick check in the tests/doc (.gitignore checked, no API key and no real personal data in the traces and the dataset).
 
-**4. Ordre de branchement (pour ne jamais se bloquer)**
+**4. Order of the work (so nobody is blocked)**
 
-1. **Phase 1 — Contrat & mocks (Jour 1–2) :** vous figez à 5 types.ts, les 3 points de décision, les permissions de base et 5 scénarios exemples. P1 met en ligne l'API avec un MockDecider et un MockLLM : **P4 et P5 peuvent brancher leurs scripts tout de suite.**
+1. **Phase 1 — Contract & mocks (Day 1–2):** the 5 of us fix types.ts, the 3 decision points, the basic permissions and 5 example scenarios. P1 puts the API online with a MockDecider and a MockLLM: **P4 and P5 can connect their scripts right away.**
 
-2. **Phase 2 — Vertical slice (Semaine 1) :** un premier run réel complet passe de bout en bout (Streamlit → API P1 → P2/P3 → trace JSONL → affichage Streamlit).
+2. **Phase 2 — Vertical slice (Week 1):** a first complete real run works from end to end (Streamlit → P1 API → P2/P3 → JSONL trace → Streamlit display).
 
-3. **Phase 3 — Comparaison & calibrage (Semaine 2) :** P3 finit les 2 baselines, P4 lance l'évaluation sur dev, P2 règle thresholds.json avec les résultats, puis P4 exécute le run final gelé sur test et sort les graphiques.
+3. **Phase 3 — Comparison & calibration (Week 2):** P3 finishes the 2 baselines, P4 runs the evaluation on dev, P2 sets thresholds.json with the results, then P4 does the final frozen run on test and makes the charts.
 
-4. **Phase 4 — Freeze, replay & soutenance :** enregistrement des meilleures traces (1 succès, 1 escalade humaine, 1 échec/ambiguïté rattrapé) pour le mode *Offline Replay*, test du README sur un clone tout neuf, montage vidéo et filage oral à 5.
-
-
+4. **Phase 4 — Freeze, replay & presentation:** save the best traces (1 success, 1 human escalation, 1 failure/ambiguity that was caught) for the *Offline Replay* mode, test the README on a new clone, edit the video and rehearse the presentation together.

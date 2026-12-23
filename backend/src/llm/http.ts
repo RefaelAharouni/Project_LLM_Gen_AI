@@ -24,6 +24,6 @@ export async function postJson(options: {
     return { status: res.status, ok: res.ok, json };
   } catch (err) {
     if (signal?.aborted) throw signal.reason; // stopped by the workflow
-    throw new Error(`${provider} injoignable (${new URL(url).origin}) : ${(err as Error).message}`);
+    throw new Error(`Cannot reach ${provider} (${new URL(url).origin}): ${(err as Error).message}`);
   }
 }

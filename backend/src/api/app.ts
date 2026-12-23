@@ -9,7 +9,7 @@ const MAX_INPUT_LENGTH = 2000;
 
 const runBodySchema = z
   .object({
-    input: z.string().trim().min(1, "input ne doit pas être vide").max(MAX_INPUT_LENGTH),
+    input: z.string().trim().min(1, "input must not be empty").max(MAX_INPUT_LENGTH),
     mode: z.enum(DECISION_MODES).optional(),
   })
   .strict();
@@ -101,10 +101,10 @@ export function buildApp(options: AppOptions): FastifyInstance {
     if (!params.success) return badRequest(reply, params.error);
     const { traceId } = params.data;
     if (!isValidTraceId(traceId)) {
-      return reply.code(400).send({ error: "invalid_request", details: [{ path: "traceId", message: "format invalide" }] });
+      return reply.code(400).send({ error: "invalid_request", details: [{ path: "traceId", message: "invalid format" }] });
     }
     const events = tracer.read(traceId);
-    if (!events) return reply.code(404).send({ error: "trace_not_found", message: `Trace introuvable : ${traceId}` });
+    if (!events) return reply.code(404).send({ error: "trace_not_found", message: `Trace not found: ${traceId}` });
     return { traceId, events };
   });
 

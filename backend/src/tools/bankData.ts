@@ -34,7 +34,7 @@ resetBankData();
 
 export function requireCustomer(customerId: string): Customer {
   const customer = customers.get(customerId);
-  if (!customer) throw new Error(`Client inconnu : ${customerId}`);
+  if (!customer) throw new Error(`Unknown customer: ${customerId}`);
   return customer;
 }
 

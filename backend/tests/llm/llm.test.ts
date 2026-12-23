@@ -36,97 +36,97 @@ async function startServer(reply: { status?: number; json: unknown } | null) {
 }
 
 describe("OllamaClient", () => {
-  it("envoie le prompt en mode déterministe et renvoie texte et tokens", async () => {
+  it("sends the prompt with fixed settings and gives the text and the tokens", async () => {
     const { baseUrl, received } = await startServer({
-      json: { response: "  Bonjour, votre solde est de 10 €.\n", prompt_eval_count: 42, eval_count: 11 },
+      json: { response: "  Hello, your balance is €10.\n", prompt_eval_count: 42, eval_count: 11 },
     });
-    const res = await new OllamaClient({ baseUrl, model: "qwen3:8b" }).generate("Mon solde ?");
+    const res = await new OllamaClient({ baseUrl, model: "qwen3:8b" }).generate("My balance?");
 
-    expect(res).toMatchObject({ text: "Bonjour, votre solde est de 10 €.", inputTokens: 42, outputTokens: 11 });
+    expect(res).toMatchObject({ text: "Hello, your balance is €10.", inputTokens: 42, outputTokens: 11 });
     expect(res.latencyMs).toBeGreaterThanOrEqual(0);
     expect(received[0]?.url).toBe("/api/generate");
     expect(received[0]?.body).toMatchObject({
       model: "qwen3:8b",
-      prompt: "Mon solde ?",
+      prompt: "My balance?",
       stream: false,
       think: false,
       options: { temperature: 0, seed: 42 },
     });
   });
 
-  it("modèle absent → l'erreur indique la commande à lancer", async () => {
+  it("missing model → the error gives the command to run", async () => {
     const { baseUrl } = await startServer({ status: 404, json: { error: "model 'x' not found" } });
     await expect(new OllamaClient({ baseUrl, model: "x" }).generate("a")).rejects.toThrow(/model 'x' not found.*ollama pull x/);
   });
 
-  it("serveur éteint → erreur claire", async () => {
-    await expect(new OllamaClient({ baseUrl: "http://127.0.0.1:1", model: "x" }).generate("a")).rejects.toThrow(/Ollama injoignable/);
+  it("server is off → clear error", async () => {
+    await expect(new OllamaClient({ baseUrl: "http://127.0.0.1:1", model: "x" }).generate("a")).rejects.toThrow(/Cannot reach Ollama/);
   });
 
-  it("réponse inattendue → erreur, pas de texte inventé", async () => {
+  it("unexpected answer → error, we do not invent a text", async () => {
     const { baseUrl } = await startServer({ json: { foo: 1 } });
-    await expect(new OllamaClient({ baseUrl, model: "x" }).generate("a")).rejects.toThrow(/Réponse Ollama inattendue/);
+    await expect(new OllamaClient({ baseUrl, model: "x" }).generate("a")).rejects.toThrow(/Unexpected answer from Ollama/);
   });
 
-  it("s'arrête quand le workflow annule l'appel", async () => {
+  it("stops when the workflow cancels the call", async () => {
     const { baseUrl } = await startServer(null);
     const controller = new AbortController();
     const call = new OllamaClient({ baseUrl, model: "x" }).generate("a", controller.signal);
-    controller.abort(new Error("délai dépassé"));
-    await expect(call).rejects.toThrow("délai dépassé");
+    controller.abort(new Error("time limit reached"));
+    await expect(call).rejects.toThrow("time limit reached");
   });
 });
 
 describe("GeminiClient", () => {
   const ok = {
-    candidates: [{ content: { parts: [{ text: "Bonjour " }, { text: "à vous." }] } }],
+    candidates: [{ content: { parts: [{ text: "Hello " }, { text: "there." }] } }],
     usageMetadata: { promptTokenCount: 7, candidatesTokenCount: 5, thoughtsTokenCount: 3 },
   };
 
-  it("envoie la clé dans l'en-tête, jamais dans l'URL", async () => {
+  it("sends the key in the header, never in the URL", async () => {
     const { baseUrl, received } = await startServer({ json: ok });
-    const res = await new GeminiClient({ baseUrl, model: "gemini-test", apiKey: "cle-factice" }).generate("Salut");
+    const res = await new GeminiClient({ baseUrl, model: "gemini-test", apiKey: "fake-key" }).generate("Hi");
 
-    expect(res).toMatchObject({ text: "Bonjour à vous.", inputTokens: 7, outputTokens: 8 });
+    expect(res).toMatchObject({ text: "Hello there.", inputTokens: 7, outputTokens: 8 });
     expect(received[0]?.url).toBe("/v1beta/models/gemini-test:generateContent");
-    expect(received[0]?.headers["x-goog-api-key"]).toBe("cle-factice");
-    expect(received[0]?.body.contents[0].parts[0].text).toBe("Salut");
+    expect(received[0]?.headers["x-goog-api-key"]).toBe("fake-key");
+    expect(received[0]?.body.contents[0].parts[0].text).toBe("Hi");
   });
 
-  it("erreur HTTP → message du fournisseur, sans la clé", async () => {
-    const { baseUrl } = await startServer({ status: 429, json: { error: { message: "quota dépassé" } } });
-    const err = await new GeminiClient({ baseUrl, model: "m", apiKey: "cle-factice" }).generate("a").catch((e: Error) => e);
-    expect(String(err)).toMatch(/429.*quota dépassé/);
-    expect(String(err)).not.toContain("cle-factice");
+  it("HTTP error → message of the provider, without the key", async () => {
+    const { baseUrl } = await startServer({ status: 429, json: { error: { message: "quota exceeded" } } });
+    const err = await new GeminiClient({ baseUrl, model: "m", apiKey: "fake-key" }).generate("a").catch((e: Error) => e);
+    expect(String(err)).toMatch(/429.*quota exceeded/);
+    expect(String(err)).not.toContain("fake-key");
   });
 
-  it("réponse bloquée (aucun texte) → erreur", async () => {
+  it("blocked answer (no text) → error", async () => {
     const { baseUrl } = await startServer({ json: { promptFeedback: { blockReason: "SAFETY" } } });
     await expect(new GeminiClient({ baseUrl, model: "m", apiKey: "k" }).generate("a")).rejects.toThrow(/SAFETY/);
   });
 });
 
 describe("createLLMClient", () => {
-  it("mock : fonctionne sans modèle ni réseau, toujours la même réponse", async () => {
+  it("mock: works without a model or a network, always the same answer", async () => {
     const llm = createLLMClient("mock", {});
     const [a, b] = [await llm.generate("x"), await llm.generate("y")];
-    expect(a.text).toMatch(/réponse simulée/);
+    expect(a.text).toMatch(/fake answer/);
     expect(a.text).toBe(b.text);
   });
 
-  it("ollama : lit l'URL et le modèle dans l'environnement et précharge le modèle", async () => {
+  it("ollama: reads the URL and the model in the environment and loads the model", async () => {
     const { baseUrl, received } = await startServer({ json: { response: "ok" } });
-    await createLLMClient("ollama", { OLLAMA_BASE_URL: `${baseUrl}/`, OLLAMA_MODEL: "gemma3:12b" }).generate("Salut");
+    await createLLMClient("ollama", { OLLAMA_BASE_URL: `${baseUrl}/`, OLLAMA_MODEL: "gemma3:12b" }).generate("Hi");
     // The first call loads the model (no prompt), the second one is the real call.
-    await expect.poll(() => received.map((r) => r.body.prompt).sort()).toEqual(["Salut", undefined]);
+    await expect.poll(() => received.map((r) => r.body.prompt).sort()).toEqual(["Hi", undefined]);
     expect(received.every((r) => r.body.model === "gemma3:12b")).toBe(true);
   });
 
-  it("gemini sans clé → refus au démarrage", () => {
+  it("gemini without a key → refused at startup", () => {
     expect(() => createLLMClient("gemini", {})).toThrow(/GEMINI_API_KEY/);
   });
 
-  it("fournisseur inconnu → refus au démarrage", () => {
+  it("unknown provider → refused at startup", () => {
     expect(() => createLLMClient("gpt", {})).toThrow(/mock, ollama, gemini/);
   });
 });

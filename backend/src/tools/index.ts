@@ -8,8 +8,8 @@ import { TOOL_PERMISSIONS, type ToolName } from "./permissions.js";
 export { resetBankData } from "./bankData.js";
 export { TOOL_NAMES } from "./permissions.js";
 
-const customerIdSchema = z.string().regex(/^CUST-\d{3}$/, "format attendu : CUST-000");
-const last4Schema = z.string().regex(/^\d{4}$/, "4 chiffres attendus");
+const customerIdSchema = z.string().regex(/^CUST-\d{3}$/, "expected format: CUST-000");
+const last4Schema = z.string().regex(/^\d{4}$/, "expected 4 digits");
 const moneySchema = z.number().nonnegative();
 
 function defineTool<I extends z.ZodType, O extends z.ZodType>(def: {
@@ -34,7 +34,7 @@ function defineTool<I extends z.ZodType, O extends z.ZodType>(def: {
 
 const getAccountSummary = defineTool({
   name: "get_account_summary",
-  description: "Consulte le solde et les opérations récentes du client.",
+  description: "Reads the balance and the recent transactions of the customer.",
   inputSchema: z.strictObject({ customerId: customerIdSchema }),
   outputSchema: z.strictObject({
     customerId: customerIdSchema,
@@ -50,7 +50,7 @@ const getAccountSummary = defineTool({
 
 const simulateLoan = defineTool({
   name: "simulate_loan",
-  description: "Simule un prêt à la consommation, sans engagement et sans rien enregistrer.",
+  description: "Simulates a consumer loan. It is not binding and nothing is saved.",
   inputSchema: z.strictObject({
     amount: loanAmountSchema,
     durationMonths: loanDurationSchema,
@@ -74,7 +74,7 @@ const simulateLoan = defineTool({
 
 const submitLoanApplication = defineTool({
   name: "submit_loan_application",
-  description: "Envoie une demande de prêt au nom du client.",
+  description: "Sends a loan request in the name of the customer.",
   inputSchema: z.strictObject({
     customerId: customerIdSchema,
     amount: loanAmountSchema,
@@ -107,7 +107,7 @@ const blockReasonSchema = z.enum(["lost", "stolen", "fraud", "other"]);
 
 const blockCard = defineTool({
   name: "block_card",
-  description: "Bloque une carte bancaire perdue, volée ou utilisée frauduleusement.",
+  description: "Blocks a bank card that is lost, stolen or used by a fraudster.",
   inputSchema: z.strictObject({
     customerId: customerIdSchema,
     cardLast4: last4Schema.optional(),

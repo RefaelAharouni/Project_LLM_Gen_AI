@@ -4,11 +4,11 @@
     "currency": "EUR",
     "balance": 2450.75,
     "transactions": [
-      { "date": "2026-12-18", "label": "Supermarché Fictimarché", "amount": -54.2 },
-      { "date": "2026-12-15", "label": "Abonnement mobile Télétest", "amount": -19.99 },
-      { "date": "2026-12-10", "label": "Restaurant Le Bac à Sable", "amount": -32.5 },
-      { "date": "2026-12-05", "label": "Loyer décembre", "amount": -780 },
-      { "date": "2026-12-01", "label": "Virement salaire Exemple SA", "amount": 2100 }
+      { "date": "2026-12-18", "label": "Supermarket Fictimart", "amount": -54.2 },
+      { "date": "2026-12-15", "label": "Mobile plan Teletest", "amount": -19.99 },
+      { "date": "2026-12-10", "label": "Restaurant The Sandbox", "amount": -32.5 },
+      { "date": "2026-12-05", "label": "December rent", "amount": -780 },
+      { "date": "2026-12-01", "label": "Salary transfer Example Ltd", "amount": 2100 }
     ],
     "cards": [{ "last4": "4821", "status": "active" }]
   },
@@ -17,9 +17,9 @@
     "currency": "EUR",
     "balance": -120.4,
     "transactions": [
-      { "date": "2026-12-19", "label": "Station-service Démo", "amount": -65.1 },
-      { "date": "2026-12-12", "label": "Remboursement Assurance Factice", "amount": 45 },
-      { "date": "2026-12-03", "label": "Électricité Voltest", "amount": -100.3 }
+      { "date": "2026-12-19", "label": "Petrol station Demo", "amount": -65.1 },
+      { "date": "2026-12-12", "label": "Refund Fake Insurance", "amount": 45 },
+      { "date": "2026-12-03", "label": "Electricity Voltest", "amount": -100.3 }
     ],
     "cards": [
       { "last4": "1177", "status": "active" },
