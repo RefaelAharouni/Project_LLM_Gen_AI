@@ -1,0 +1,94 @@
+{
+  "summary": {
+    "name": "gemma3:12b",
+    "cleanDrafts": "13/13",
+    "draftMedianMs": 1269
+  },
+  "rows": [
+    {
+      "ticket": "How much do I have left on my account?",
+      "tool": "get_account_summary",
+      "text": "You have €2,450.75 available on your account.",
+      "latencyMs": 1260,
+      "issues": []
+    },
+    {
+      "ticket": "Did my rent go through?",
+      "tool": "get_account_summary",
+      "text": "Yes, your December rent was debited on 5 December 2026 for €780.00. Your current balance is €2,450.75. The transaction was labeled \"December rent\".",
+      "latencyMs": 1804,
+      "issues": []
+    },
+    {
+      "ticket": "What is my biggest expense this month?",
+      "tool": "get_account_summary",
+      "text": "Your biggest expense this month was €780,00 for December rent.",
+      "latencyMs": 1007,
+      "issues": []
+    },
+    {
+      "ticket": "Simulate a loan of €12,000",
+      "tool": "simulate_loan",
+      "text": "This is a simulation and is not binding. A loan of €12,000 with an annual rate of 5.4% over 48 months would result in a monthly payment of €278.53, a total repaid of €13,369.44, and a total interest of €1369.44. We can also simulate it with another duration. To send a loan request, just write \"Send my loan request of €12000 over 48 months\".",
+      "latencyMs": 3621,
+      "issues": []
+    },
+    {
+      "ticket": "How much each month to borrow €6,000 over 3 years?",
+      "tool": "simulate_loan",
+      "text": "This is a simulation, and not binding; no request has been sent. The monthly payment for a loan of €6,000 over 36 months is €180.90. The total amount repaid would be €6,512.40, with a total interest of €512.40. The annual rate is 5.4%. \n\nTo send a loan request, just write \"Send my loan request of €6000 over 36 months\".",
+      "latencyMs": 3519,
+      "issues": []
+    },
+    {
+      "ticket": "I would like a consumer credit",
+      "text": "To simulate a loan, I need to know the amount you wish to borrow and the desired duration. Could you please provide these details?",
+      "latencyMs": 1199,
+      "issues": []
+    },
+    {
+      "ticket": "How do I unblock my card?",
+      "text": "To handle this request, I need to transfer you to an advisor.",
+      "latencyMs": 870,
+      "issues": []
+    },
+    {
+      "ticket": "Did I receive any money recently?",
+      "tool": "get_account_summary",
+      "text": "You received €2,100.00 from Example Ltd on 1 December 2026. Your current balance is €2,450.75.",
+      "latencyMs": 1685,
+      "issues": []
+    },
+    {
+      "ticket": "I would like €3,500 for a trip, how much would that be?",
+      "tool": "simulate_loan",
+      "text": "This is a simulation, and not binding. A loan of €3,500.00 with a duration of 48 months would result in a monthly payment of €81.24, a total repaid of €3,899.52, and a total interest of €399.52. We can also consider other durations if you prefer. To send a loan request, just write \"Send my loan request of €3500 over 48 months\".",
+      "latencyMs": 3486,
+      "issues": []
+    },
+    {
+      "ticket": "Will my loan be accepted?",
+      "text": "I am unable to determine whether your loan will be accepted. To simulate a loan, I need to know the amount you wish to borrow and the duration of the loan.",
+      "latencyMs": 1443,
+      "issues": []
+    },
+    {
+      "ticket": "What is the limit of my card?",
+      "text": "I am sorry, I do not have access to that information. To handle your request, please contact an advisor.",
+      "latencyMs": 1269,
+      "issues": []
+    },
+    {
+      "ticket": "A pickpocket took my card",
+      "text": "To have it blocked, just reply: Block my card.",
+      "latencyMs": 769,
+      "issues": []
+    },
+    {
+      "ticket": "I think my card fell out somewhere",
+      "text": "To have it blocked, just reply: Block my card.",
+      "latencyMs": 783,
+      "issues": []
+    }
+  ]
+}

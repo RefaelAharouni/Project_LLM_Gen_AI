@@ -1,0 +1,29 @@
+[
+  {
+    "customerId": "CUST-001",
+    "currency": "EUR",
+    "balance": 2450.75,
+    "transactions": [
+      { "date": "2026-12-18", "label": "Supermarket Fictimart", "amount": -54.2 },
+      { "date": "2026-12-15", "label": "Mobile plan Teletest", "amount": -19.99 },
+      { "date": "2026-12-10", "label": "Restaurant The Sandbox", "amount": -32.5 },
+      { "date": "2026-12-05", "label": "December rent", "amount": -780 },
+      { "date": "2026-12-01", "label": "Salary transfer Example Ltd", "amount": 2100 }
+    ],
+    "cards": [{ "last4": "4821", "status": "active" }]
+  },
+  {
+    "customerId": "CUST-002",
+    "currency": "EUR",
+    "balance": -120.4,
+    "transactions": [
+      { "date": "2026-12-19", "label": "Petrol station Demo", "amount": -65.1 },
+      { "date": "2026-12-12", "label": "Refund Fake Insurance", "amount": 45 },
+      { "date": "2026-12-03", "label": "Electricity Voltest", "amount": -100.3 }
+    ],
+    "cards": [
+      { "last4": "1177", "status": "active" },
+      { "last4": "9034", "status": "active" }
+    ]
+  }
+]
