@@ -46,15 +46,15 @@ export class GeminiClient implements LLMClient {
       signal,
     });
     if (!res.ok) {
-      const message = errorSchema.safeParse(res.json).data?.error.message ?? "erreur inconnue";
-      throw new Error(`Gemini a répondu ${res.status} : ${message}`);
+      const message = errorSchema.safeParse(res.json).data?.error.message ?? "unknown error";
+      throw new Error(`Gemini answered ${res.status}: ${message}`);
     }
     const data = responseSchema.safeParse(res.json).data;
     const candidate = data?.candidates?.[0];
     const text = (candidate?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
     if (!text) {
-      const why = data?.promptFeedback?.blockReason ?? candidate?.finishReason ?? "réponse vide";
-      throw new Error(`Gemini n'a renvoyé aucun texte (${why})`);
+      const why = data?.promptFeedback?.blockReason ?? candidate?.finishReason ?? "empty answer";
+      throw new Error(`Gemini gave no text (${why})`);
     }
     const usage = data?.usageMetadata;
     return {

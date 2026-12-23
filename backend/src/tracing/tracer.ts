@@ -30,7 +30,7 @@ export class Tracer {
   }
 
   filePath(runId: string): string {
-    if (!isValidTraceId(runId)) throw new Error(`Identifiant de trace invalide : ${runId}`);
+    if (!isValidTraceId(runId)) throw new Error(`Invalid trace id: ${runId}`);
     return join(this.dir, `${runId}.jsonl`);
   }
 

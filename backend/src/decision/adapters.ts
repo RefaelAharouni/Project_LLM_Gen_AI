@@ -78,7 +78,7 @@ export class MockDeciderAdapter implements DecisionModelAdapter {
                 return { rawOutput: JSON.stringify({ skill: "card_management", confidence: 0.45 })};
             }
 
-            if (/card|lost|stolen|block|opposition/i.test(ticket)) {
+            if (/card|lost|stolen|block|freeze/i.test(ticket)) {
                 return { rawOutput: JSON.stringify({ skill: "card_management", confidence: 0.94 }) };
             }
 

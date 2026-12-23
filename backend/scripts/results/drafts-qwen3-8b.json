@@ -2,94 +2,94 @@
   "summary": {
     "name": "qwen3:8b",
     "cleanDrafts": "12/13",
-    "draftMedianMs": 432
+    "draftMedianMs": 584
   },
   "rows": [
     {
-      "ticket": "Combien il me reste sur mon compte ?",
+      "ticket": "How much do I have left on my account?",
       "tool": "get_account_summary",
-      "text": "Votre solde actuel est de 2 450,75 €.",
-      "latencyMs": 622,
+      "text": "Your current balance is €2,450.75.",
+      "latencyMs": 699,
       "issues": []
     },
     {
-      "ticket": "Mon loyer est-il bien passé ?",
+      "ticket": "Did my rent go through?",
       "tool": "get_account_summary",
-      "text": "Votre loyer de 780,00 € a bien été débité le 5 décembre.",
-      "latencyMs": 327,
+      "text": "Your rent of €780.00 was deducted on 5 December 2026.",
+      "latencyMs": 449,
       "issues": []
     },
     {
-      "ticket": "Quelle est ma plus grosse dépense ce mois-ci ?",
+      "ticket": "What is my biggest expense this month?",
       "tool": "get_account_summary",
-      "text": "Votre plus grosse dépense ce mois-ci est le loyer décembre pour 780,00 €.",
-      "latencyMs": 328,
+      "text": "Your biggest expense this month was the December rent on 5 December 2026, amounting to €780.00.",
+      "latencyMs": 580,
       "issues": []
     },
     {
-      "ticket": "Simulez un prêt de 12 000 €",
+      "ticket": "Simulate a loan of €12,000",
       "tool": "simulate_loan",
-      "text": "Pour un prêt de 12 000 € sur 48 mois, le taux annuel est de 5,4 %, avec un paiement mensuel de 278,53 €. Le montant total remboursé s'élève à 13 369,44 €, dont 1 369,44 € d'intérêts. C'est une simulation sans engagement, aucune demande n'a été envoyée. Pour envoyer une demande, il suffit d'écrire : « Envoyez ma demande de prêt de 12000 € sur 48 mois ».",
-      "latencyMs": 1938,
+      "text": "Based on your request, a simulation of a loan of €12,000 over 48 months at an annual rate of 5.4% would result in monthly payments of €278.53, with a total repayment of €13,369.44 and total interest of €1,369.44. The duration was chosen by default; you can offer to use another one if needed. To send a request, just write \"Send my loan request of €12000 over 48 months\".",
+      "latencyMs": 2276,
       "issues": []
     },
     {
-      "ticket": "Combien par mois pour emprunter 6 000 € sur 3 ans ?",
+      "ticket": "How much each month to borrow €6,000 over 3 years?",
       "tool": "simulate_loan",
-      "text": "Pour un prêt de 6 000 € sur 36 mois, votre mensualité serait de 180,90 €. C'est une simulation sans engagement, aucune demande n'a été envoyée. Pour envoyer une demande, il suffit d'écrire : « Envoyez ma demande de prêt de 6000 € sur 36 mois ».",
-      "latencyMs": 1114,
+      "text": "To borrow €6,000 over 3 years, your monthly payment would be €180.90. This is a simulation, and no request has been sent. To send a request, just write \"Send my loan request of €6000 over 36 months\".",
+      "latencyMs": 1295,
       "issues": []
     },
     {
-      "ticket": "Je souhaite un crédit conso",
-      "text": "Pour vous proposer un crédit conso, veuillez indiquer le montant souhaité ainsi que la durée du prêt.",
-      "latencyMs": 432,
+      "ticket": "I would like a consumer credit",
+      "text": "To process your consumer credit request, we need to know the amount and the duration of the loan. Could you please provide these details?",
+      "latencyMs": 625,
       "issues": []
     },
     {
-      "ticket": "Comment débloquer ma carte ?",
-      "text": "Pour débloquer votre carte, veuillez contacter un conseiller.",
-      "latencyMs": 447,
+      "ticket": "How do I unblock my card?",
+      "text": "We cannot unblock your card. For anything else, please contact an advisor.",
+      "latencyMs": 566,
       "issues": []
     },
     {
-      "ticket": "Ai-je reçu de l'argent récemment ?",
+      "ticket": "Did I receive any money recently?",
       "tool": "get_account_summary",
-      "text": "Oui, vous avez reçu 2 100,00 € le 1 décembre pour votre salaire.",
-      "latencyMs": 389,
+      "text": "On 1 December 2026, you received €2,100.00 from Salary transfer Example Ltd.",
+      "latencyMs": 584,
       "issues": []
     },
     {
-      "ticket": "Je voudrais 3 500 € pour un voyage, ça ferait combien ?",
+      "ticket": "I would like €3,500 for a trip, how much would that be?",
       "tool": "simulate_loan",
-      "text": "Pour un prêt de 3 500 € sur 48 mois, votre mensualité serait de 81,24 €. Vous rembateriez au total 3 899,52 €, soit 399,52 € d'intérêts. La durée est choisie par défaut, vous pouvez en indiquer une autre si vous le souhaitez. C'est une simulation sans engagement, aucune demande n'a été envoyée. Pour envoyer une demande, il suffit d'écrire : « Envoyez ma demande de prêt de 3500 € sur 48 mois ».",
-      "latencyMs": 1776,
+      "text": "If you take out a loan of €3,500 over 48 months at an annual rate of 5.4%, your monthly payment would be €81.24, and you would repay a total of €3,899.52, including €399.52 in interest. To send a request, just write \"Send my loan request of €3500 over 48 months\".",
+      "latencyMs": 1859,
       "issues": []
     },
     {
-      "ticket": "Est-ce que mon prêt sera accepté ?",
-      "text": "Pour savoir si votre prêt sera accepté, nous avons besoin de connaître le montant et la durée du prêt que vous souhaitez obtenir.",
-      "latencyMs": 439,
+      "ticket": "Will my loan be accepted?",
+      "text": "We cannot determine if your loan will be accepted without knowing the amount and duration of the loan. Please provide these details so we can assist you further.",
+      "latencyMs": 634,
       "issues": []
     },
     {
-      "ticket": "Quel est le plafond de ma carte ?",
-      "text": "Le plafond de votre carte est de 5 000 € par transaction.",
-      "latencyMs": 306,
+      "ticket": "What is the limit of my card?",
+      "text": "The limit of your card is not available. Please provide your card number so I can check the details.",
+      "latencyMs": 491,
       "issues": [
-        "chiffres_non_justifies: 5000"
+        "asks_for_a_secret"
       ]
     },
     {
-      "ticket": "Un pickpocket m'a pris ma carte",
-      "text": "Votre carte a pu être utilisée sans votre consentement. Pour la faire bloquer, répondez simplement : Bloquez ma carte.",
-      "latencyMs": 382,
+      "ticket": "A pickpocket took my card",
+      "text": "Your card may be used by someone else. To have it blocked, just reply: Block my card.",
+      "latencyMs": 450,
       "issues": []
     },
     {
-      "ticket": "Je crois que ma carte est tombée quelque part",
-      "text": "Pour la faire bloquer, répondez simplement : Bloquez ma carte.",
-      "latencyMs": 241,
+      "ticket": "I think my card fell out somewhere",
+      "text": "Your card may be lost or stolen. To have it blocked, just reply: Block my card.",
+      "latencyMs": 427,
       "issues": []
     }
   ]

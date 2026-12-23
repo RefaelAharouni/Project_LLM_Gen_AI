@@ -34,7 +34,7 @@ export class OllamaClient implements LLMClient {
       signal,
     );
     const parsed = responseSchema.safeParse(res);
-    if (!parsed.success) throw new Error("Réponse Ollama inattendue : champ « response » absent");
+    if (!parsed.success) throw new Error("Unexpected answer from Ollama: the \"response\" field is missing");
     return {
       text: parsed.data.response.trim(),
       latencyMs: Math.round(performance.now() - started),
@@ -57,9 +57,9 @@ export class OllamaClient implements LLMClient {
       signal,
     });
     if (!res.ok) {
-      const message = errorSchema.safeParse(res.json).data?.error ?? "erreur inconnue";
-      const hint = res.status === 404 ? ` — lancer : ollama pull ${model}` : "";
-      throw new Error(`Ollama a répondu ${res.status} : ${message}${hint}`);
+      const message = errorSchema.safeParse(res.json).data?.error ?? "unknown error";
+      const hint = res.status === 404 ? ` (run: ollama pull ${model})` : "";
+      throw new Error(`Ollama answered ${res.status}: ${message}${hint}`);
     }
     return res.json;
   }

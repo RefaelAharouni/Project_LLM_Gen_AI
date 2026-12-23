@@ -27,7 +27,7 @@ export function ok<T>(parsed: T, confidence: number | null = 0.95): DecisionOutc
   return { rawOutput: JSON.stringify(parsed), parsed, confidence, valid: true, decisionSource: "decider", latencyMs: 1 };
 }
 
-export function invalid(rawOutput = "désolé, je ne sais pas"): DecisionOutcome<never> {
+export function invalid(rawOutput = "sorry, I do not know"): DecisionOutcome<never> {
   return { rawOutput, parsed: null, confidence: null, valid: false, decisionSource: "decider", latencyMs: 1 };
 }
 
@@ -35,7 +35,7 @@ type Script = { [P in DecisionPoint]?: DecisionOutcome<DecisionTypes[P]> | Decis
 
 const DEFAULTS: { [P in DecisionPoint]: DecisionOutcome<DecisionTypes[P]> } = {
   skill_selection: ok({ skill: "account_info" }),
-  tool_authorization: ok({ decision: "allow", reason: "lecture autorisée" }),
+  tool_authorization: ok({ decision: "allow", reason: "read allowed" }),
   response_acceptance: ok({ decision: "accept" }),
 };
 
@@ -60,7 +60,7 @@ export class ScriptedDecider implements Decider {
     const i = this.counters.get(point) ?? 0;
     this.counters.set(point, i + 1);
     const outcome = entry[Math.min(i, entry.length - 1)];
-    if (!outcome) throw new Error(`Script vide pour ${point}`);
+    if (!outcome) throw new Error(`Empty script for ${point}`);
     return outcome;
   }
 }
@@ -72,7 +72,7 @@ export class FakeLLM implements LLMClient {
 
   async generate(prompt: string): Promise<LLMResult> {
     this.prompts.push(prompt);
-    return { text: `Brouillon n°${this.prompts.length}`, latencyMs: 1, inputTokens: prompt.length, outputTokens: 12 };
+    return { text: `Draft ${this.prompts.length}`, latencyMs: 1, inputTokens: prompt.length, outputTokens: 12 };
   }
 }
 
@@ -84,7 +84,7 @@ export function makeTool(opts: { name: string; risk: ToolRisk; allowedSkills: Sk
   const calls: unknown[] = [];
   return {
     name: opts.name,
-    description: `Outil factice ${opts.name}`,
+    description: `Fake tool ${opts.name}`,
     inputSchema: z.object({ customerId: z.string().min(1) }),
     outputSchema: z.object({ ok: z.boolean() }),
     permission: { risk: opts.risk, allowedSkills: opts.allowedSkills },
@@ -112,7 +112,7 @@ export function makeTools(): Record<string, FakeTool> {
 function makeSkill(name: SkillName, selectTool: (ticket: string) => string | undefined): SkillDefinition {
   return {
     name,
-    description: `Skill factice ${name}`,
+    description: `Fake skill ${name}`,
     selectTool,
     buildToolInput: () => ({ customerId: "CUST-001" }),
     buildPrompt: (ticket, toolResult, revision) => `[${name}] r${revision} ${ticket} :: ${JSON.stringify(toolResult)}`,
@@ -123,7 +123,7 @@ export function makeSkills(): Record<SkillName, SkillDefinition> {
   return {
     account_info: makeSkill("account_info", () => "get_account_summary"),
     loan_request: makeSkill("loan_request", (ticket) =>
-      /envoy|soumet|dépos/i.test(ticket) ? "submit_loan_application" : "simulate_loan",
+      /send|submit/i.test(ticket) ? "submit_loan_application" : "simulate_loan",
     ),
     card_management: makeSkill("card_management", () => "block_card"),
   };

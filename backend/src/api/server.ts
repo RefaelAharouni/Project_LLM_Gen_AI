@@ -35,21 +35,21 @@ interface ModuleSpec {
 const MODULES = {
   decision: {
     key: "decision",
-    label: "Couche de décision",
+    label: "Decision layer",
     folder: "decision",
     exportName: "getDecider",
     signature: "getDecider(mode: DecisionMode): Decider",
   },
   llm: {
     key: "llm",
-    label: "Client LLM",
+    label: "LLM client",
     folder: "llm",
     exportName: "createLLMClient",
     signature: "createLLMClient(provider: string): LLMClient",
   },
   tools: {
     key: "tools",
-    label: "Outils",
+    label: "Tools",
     folder: "tools",
     exportName: "getTool",
     signature: "getTool(name: string): ToolDefinition | undefined",
@@ -81,20 +81,20 @@ async function loadModule<T>(spec: ModuleSpec): Promise<T | null> {
   } catch (err) {
     if (!isModuleNotFound(err, spec.folder)) throw err; // real error inside the module: do not hide it
     console.warn(
-      `⚠️  [module non branché] ${spec.label} : fichier backend/src/${spec.folder}/index.ts introuvable.\n` +
-        `    Il doit exporter : ${spec.signature}\n` +
-        `    En attendant, les runs qui en ont besoin se terminent en FAILED.`,
+      `⚠️  [module not plugged in] ${spec.label}: the file backend/src/${spec.folder}/index.ts is missing.\n` +
+        `    It must export: ${spec.signature}\n` +
+        `    Until then, the runs that need it end in FAILED.`,
     );
     return null;
   }
   if (typeof mod[spec.exportName] !== "function") {
     console.warn(
-      `⚠️  [module non branché] ${spec.label} : backend/src/${spec.folder}/index.ts n'exporte pas « ${spec.exportName} ».\n` +
-        `    Signature attendue : ${spec.signature}`,
+      `⚠️  [module not plugged in] ${spec.label}: backend/src/${spec.folder}/index.ts does not export "${spec.exportName}".\n` +
+        `    Expected signature: ${spec.signature}`,
     );
     return null;
   }
-  console.log(`✅ [module branché] ${spec.label}`);
+  console.log(`✅ [module plugged in] ${spec.label}`);
   return mod as T;
 }
 
@@ -143,13 +143,13 @@ async function main(): Promise<void> {
 
   await app.listen({ port: config.port, host: config.host });
   console.log(
-    `🏦 Conseiller bancaire prêt sur http://localhost:${config.port} ` +
+    `🏦 Bank advisor ready on http://localhost:${config.port} ` +
       `(mode=${config.decisionMode}, MAX_STEPS=${config.maxSteps}, TIMEOUT_MS=${config.timeoutMs})`,
   );
-  console.log(`   Traces : ${config.tracesDir}`);
+  console.log(`   Traces: ${config.tracesDir}`);
 }
 
 main().catch((err: unknown) => {
-  console.error("❌ Démarrage impossible :", err instanceof Error ? err.message : err);
+  console.error("❌ Cannot start:", err instanceof Error ? err.message : err);
   process.exit(1);
 });

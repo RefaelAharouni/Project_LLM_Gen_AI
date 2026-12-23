@@ -42,10 +42,10 @@ import { RunStore } from "./runStore.js";
 import { assertTransition, isTerminal } from "./transitions.js";
 
 export const MESSAGES = {
-  escalated: "Votre demande a été transmise à un conseiller, qui reviendra vers vous rapidement.",
-  pending: "Votre demande nécessite la validation d'un conseiller. Nous revenons vers vous dès que possible.",
-  rejected: "Après vérification par un conseiller, votre demande ne peut pas être traitée en l'état.",
-  failed: "Une erreur technique est survenue. Merci de réessayer plus tard.",
+  escalated: "Your request has been passed to an advisor, who will get back to you soon.",
+  pending: "Your request needs the approval of an advisor. We will get back to you as soon as possible.",
+  rejected: "An advisor has checked your request, and it cannot be processed as it is.",
+  failed: "A technical error occurred. Please try again later.",
 } as const;
 
 export interface EngineDeps {
@@ -66,7 +66,7 @@ export interface RunOptions {
 
 export class RunNotFoundError extends Error {
   constructor(readonly runId: string) {
-    super(`Run introuvable : ${runId}`);
+    super(`Run not found: ${runId}`);
     this.name = "RunNotFoundError";
   }
 }
@@ -76,7 +76,7 @@ export class RunConflictError extends Error {
     readonly runId: string,
     readonly state: WorkflowState,
   ) {
-    super(`Le run ${runId} n'est pas en attente de validation humaine (état : ${state})`);
+    super(`Run ${runId} is not waiting for a human approval (state: ${state})`);
     this.name = "RunConflictError";
   }
 }
@@ -170,7 +170,7 @@ export class WorkflowEngine {
       const ok = await this.guarded(run, () => this.step(run));
       if (!ok) break;
       if (run.steps === before) {
-        this.fail(run, new Error(`Aucune transition effectuée depuis l'état ${run.state}`));
+        this.fail(run, new Error(`No transition was made from the state ${run.state}`));
         break;
       }
     }
@@ -190,7 +190,7 @@ export class WorkflowEngine {
       case S.RESPONSE_DRAFTED:
         return this.onResponseDrafted(run);
       default:
-        throw new Error(`Aucun traitement automatique pour l'état ${run.state}`);
+        throw new Error(`Nothing to run automatically for the state ${run.state}`);
     }
   }
 
@@ -215,7 +215,7 @@ export class WorkflowEngine {
       return;
     }
     await this.draft(run, skill);
-    this.transition(run, S.RESPONSE_DRAFTED, "réponse directe sans outil");
+    this.transition(run, S.RESPONSE_DRAFTED, "direct answer without a tool");
   }
 
   private async onToolAuthCheck(run: RunState): Promise<void> {
@@ -289,7 +289,7 @@ export class WorkflowEngine {
     switch (res.value.decision) {
       case "accept":
         run.finalResponse = run.draft;
-        this.transition(run, S.DONE, "réponse acceptée");
+        this.transition(run, S.DONE, "answer accepted");
         return;
       case "escalate":
         return this.escalate(run, "response_escalated");
@@ -297,7 +297,7 @@ export class WorkflowEngine {
         if (run.revision >= this.deps.limits.maxRevisions) return this.escalate(run, "max_revisions");
         run.revision += 1;
         await this.draft(run, skill);
-        this.transition(run, S.RESPONSE_DRAFTED, `révision ${run.revision}`);
+        this.transition(run, S.RESPONSE_DRAFTED, `revision ${run.revision}`);
         return;
     }
   }
@@ -313,18 +313,18 @@ export class WorkflowEngine {
     if (action === "reject") {
       run.reason = "human_rejected";
       run.finalResponse = MESSAGES.rejected;
-      this.transition(run, S.DONE, "rejeté par un humain");
+      this.transition(run, S.DONE, "rejected by a human");
       return;
     }
 
     if (pending.subject === "response") {
       run.finalResponse = pending.draft ?? run.draft;
-      this.transition(run, S.DONE, "réponse approuvée par un humain");
+      this.transition(run, S.DONE, "answer approved by a human");
       return;
     }
     const skill = this.requireSkill(run);
     if (await this.executeToolGuarded(run, skill)) {
-      this.transition(run, S.TOOL_EXECUTED, "outil approuvé par un humain");
+      this.transition(run, S.TOOL_EXECUTED, "tool approved by a human");
     }
   }
 
@@ -351,7 +351,7 @@ export class WorkflowEngine {
       const context: DecisionContext = { ...extra, runId: run.runId, ticket: run.ticket, attempt, revision: run.revision };
       let outcome: DecisionOutcome<DecisionTypes[P]> | undefined;
       try {
-        outcome = await withTimeout((signal) => decider.decide(point, context, signal), timeoutMs, `décision ${point}`);
+        outcome = await withTimeout((signal) => decider.decide(point, context, signal), timeoutMs, `decision ${point}`);
       } catch (err) {
         if (err instanceof ModuleNotPluggedError) throw err;
         this.trace(run, "decision", { data: { point, attempt, valid: false, error: errorMessage(err) } });
@@ -386,7 +386,7 @@ export class WorkflowEngine {
 
   private async draft(run: RunState, skill: SkillDefinition): Promise<void> {
     const prompt = skill.buildPrompt(run.ticket, run.toolResult ?? null, run.revision);
-    const res = await withTimeout((signal) => this.deps.llm.generate(prompt, signal), this.deps.limits.timeoutMs, "génération LLM");
+    const res = await withTimeout((signal) => this.deps.llm.generate(prompt, signal), this.deps.limits.timeoutMs, "LLM answer");
     run.draft = res.text;
     this.trace(run, "llm_call", {
       data: {
@@ -419,15 +419,15 @@ export class WorkflowEngine {
 
     this.trace(run, "tool_call", { data: { tool: tool.name, risk: tool.permission.risk, input } });
     const started = Date.now();
-    const output = await withTimeout((signal) => tool.execute(input, signal), this.deps.limits.timeoutMs, `outil ${tool.name}`);
+    const output = await withTimeout((signal) => tool.execute(input, signal), this.deps.limits.timeoutMs, `tool ${tool.name}`);
     run.toolResult = validateToolOutput(tool, output);
     this.trace(run, "tool_result", { data: { tool: tool.name, latencyMs: Date.now() - started, output: run.toolResult } });
   }
 
   private requireSkill(run: RunState): SkillDefinition {
-    if (!run.skill || run.skill === "out_of_scope") throw new Error("Aucune skill sélectionnée pour ce run");
+    if (!run.skill || run.skill === "out_of_scope") throw new Error("No skill was selected for this run");
     const skill = this.deps.getSkill(run.skill);
-    if (!skill) throw new Error(`Skill inconnue du registre : ${run.skill}`);
+    if (!skill) throw new Error(`Unknown skill: ${run.skill}`);
     return skill;
   }
 

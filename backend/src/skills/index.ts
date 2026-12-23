@@ -12,7 +12,7 @@ const DEFAULT_SIMULATION_MONTHS = 48;
 
 /**
  * The customer who is logged in. It comes from .env and never from the message,
- * because writing "client CUST-002" must not open another account.
+ * because writing "customer CUST-002" must not open another account.
  */
 function currentCustomerId(): string {
   return process.env.DEMO_CUSTOMER_ID || "CUST-001";
@@ -22,13 +22,13 @@ type Skill = SkillDefinition & { selectTool(ticket: string): ToolName | undefine
 
 const accountInfo: Skill = {
   name: "account_info",
-  description: "Consulter son compte : solde, opérations récentes, dépenses et virements déjà passés.",
+  description: "See the account: balance, recent transactions, expenses and transfers already made.",
   selectTool: () => "get_account_summary",
   buildToolInput: () => ({ customerId: currentCustomerId() }),
   buildPrompt: (ticket, toolResult, revision) =>
     buildSkillPrompt({
-      role: "Tu renseignes le client sur son compte.",
-      rules: ["Un montant négatif est une dépense, un montant positif est une rentrée d'argent."],
+      role: "You give the customer information about their account.",
+      rules: ["A negative amount is an expense, a positive amount is money received."],
       ticket,
       toolResult,
       revision,
@@ -37,18 +37,18 @@ const accountInfo: Skill = {
 
 /** We only give the rules that match what happened, because the model repeats the others by mistake. */
 function loanRules(toolResult: unknown): string[] {
-  if (toolResult === null) return ["Pour simuler un prêt, il faut son montant et sa durée : demande ce qui manque."];
+  if (toolResult === null) return ["To simulate a loan, we need its amount and its duration: ask for what is missing."];
   const { status, durationAssumed, amount, durationMonths } = toolResult as Record<string, unknown>;
   if (status === undefined) {
     return [
-      "Dis que c'est une simulation sans engagement et qu'aucune demande n'a été envoyée.",
-      `Termine en disant que, pour envoyer une demande, il suffit d'écrire : « Envoyez ma demande de prêt de ${amount} € sur ${durationMonths} mois ».`,
-      ...(durationAssumed ? ["La durée a été choisie par défaut : dis-le et propose d'en indiquer une autre."] : []),
+      "Say that this is a simulation, that it is not binding, and that no request has been sent.",
+      `End with this sentence: To send a request, just write "Send my loan request of €${amount} over ${durationMonths} months".`,
+      ...(durationAssumed ? ["The duration was chosen by default: say it and offer to use another one."] : []),
     ];
   }
   return [
-    status === "already_submitted" ? "Cette demande avait déjà été envoyée : dis-le." : "La demande vient d'être envoyée.",
-    "Elle est à l'étude : ne dis jamais que le prêt est accordé.",
+    status === "already_submitted" ? "This request had already been sent: say it." : "The request has just been sent.",
+    "It is under review: never say that the loan is accepted.",
   ];
 }
 
@@ -63,18 +63,18 @@ function cardRules(toolResult: unknown): string[] {
   if (toolResult === null) {
     // Our list of words is not complete, so here the customer gets the sentence to write to block the card.
     return [
-      "Tu peux seulement bloquer une carte. Pour le reste (déblocage, plafond, code...), oriente vers un conseiller.",
-      "Si la carte est peut-être perdue, volée ou utilisée par quelqu'un d'autre, ta réponse contient cette phrase : « Pour la faire bloquer, répondez simplement : Bloquez ma carte. » Ne demande pas le numéro de la carte.",
+      "You can only block a card. For anything else (unblocking, limit, PIN...), send the customer to an advisor.",
+      'If the card may be lost, stolen or used by someone else, your answer has this sentence: "To have it blocked, just reply: Block my card." Do not ask for the card number.',
     ];
   }
   return (toolResult as { status?: string }).status === "card_not_identified"
-    ? ["Dis clairement qu'aucune carte n'a été bloquée et demande les 4 derniers chiffres de la carte concernée."]
-    : ["La carte est bloquée : dis-le en citant ses 4 derniers chiffres."];
+    ? ["Say clearly that no card has been blocked and ask for the last 4 digits of the card."]
+    : ["The card is blocked: say it with its last 4 digits."];
 }
 
 const loanRequest: Skill = {
   name: "loan_request",
-  description: "Prêt à la consommation : simuler un prêt, poser une question sur un prêt ou envoyer une demande de prêt.",
+  description: "Consumer loan: simulate a loan, ask a question about a loan or send a loan request.",
   selectTool(ticket) {
     if (wantsLoanSubmission(ticket)) return "submit_loan_application";
     // Without an amount we cannot compute anything, so the LLM asks for it.
@@ -99,7 +99,7 @@ const loanRequest: Skill = {
   },
   buildPrompt: (ticket, toolResult, revision) =>
     buildSkillPrompt({
-      role: "Tu renseignes le client sur les prêts à la consommation.",
+      role: "You give the customer information about consumer loans.",
       rules: loanRules(toolResult),
       ticket,
       toolResult: loanFacts(toolResult),
@@ -109,7 +109,7 @@ const loanRequest: Skill = {
 
 const cardManagement: Skill = {
   name: "card_management",
-  description: "Carte bancaire : carte perdue, volée ou fraude, blocage de la carte, question sur la carte.",
+  description: "Bank card: lost or stolen card, fraud, blocking the card, question about the card.",
   selectTool: (ticket) => (parseBlockReason(ticket) ? "block_card" : undefined),
   buildToolInput(ticket) {
     const cardLast4 = parseCardLast4(ticket);
@@ -121,7 +121,7 @@ const cardManagement: Skill = {
   },
   buildPrompt: (ticket, toolResult, revision) =>
     buildSkillPrompt({
-      role: "Tu aides le client avec sa carte bancaire.",
+      role: "You help the customer with their bank card.",
       rules: cardRules(toolResult),
       ticket,
       toolResult,

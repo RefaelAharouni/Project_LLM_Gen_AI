@@ -28,7 +28,7 @@ export class ToolValidationError extends Error {
     readonly toolName: string,
     readonly issues: string,
   ) {
-    super(`Validation ${direction === "input" ? "de l'entrée" : "de la sortie"} de l'outil ${toolName} échouée : ${issues}`);
+    super(`Invalid ${direction} of the tool ${toolName}: ${issues}`);
     this.name = "ToolValidationError";
   }
 }
@@ -38,21 +38,21 @@ export class TimeoutError extends Error {
     readonly label: string,
     readonly timeoutMs: number,
   ) {
-    super(`Délai dépassé (${timeoutMs} ms) : ${label}`);
+    super(`Time limit reached (${timeoutMs} ms): ${label}`);
     this.name = "TimeoutError";
   }
 }
 
 export class MaxStepsExceededError extends Error {
   constructor(readonly maxSteps: number) {
-    super(`Nombre maximal d'étapes atteint (MAX_STEPS=${maxSteps})`);
+    super(`Maximum number of steps reached (MAX_STEPS=${maxSteps})`);
     this.name = "MaxStepsExceededError";
   }
 }
 
 export class ModuleNotPluggedError extends Error {
   constructor(readonly moduleName: string) {
-    super(`Module « ${moduleName} » non branché : voir le message au démarrage du serveur.`);
+    super(`Module "${moduleName}" is not plugged in: see the message when the server starts.`);
     this.name = "ModuleNotPluggedError";
   }
 }
@@ -62,13 +62,13 @@ export function assertToolPermission(
   skill: SkillDefinition | undefined,
   requestedToolName: string,
 ): asserts tool is ToolDefinition {
-  if (!skill) throw new PermissionError(`Aucune skill active pour l'outil ${requestedToolName}`);
-  if (!tool) throw new PermissionError(`Outil inconnu : ${requestedToolName}`);
+  if (!skill) throw new PermissionError(`No active skill for the tool ${requestedToolName}`);
+  if (!tool) throw new PermissionError(`Unknown tool: ${requestedToolName}`);
   if (tool.name !== requestedToolName) {
-    throw new PermissionError(`Outil incohérent : demandé ${requestedToolName}, reçu ${tool.name}`);
+    throw new PermissionError(`Wrong tool: asked for ${requestedToolName}, got ${tool.name}`);
   }
   if (!tool.permission.allowedSkills.includes(skill.name)) {
-    throw new PermissionError(`La skill ${skill.name} n'est pas autorisée à utiliser l'outil ${tool.name}`);
+    throw new PermissionError(`The skill ${skill.name} is not allowed to use the tool ${tool.name}`);
   }
 }
 
@@ -77,7 +77,7 @@ export function requiresHumanValidation(tool: ToolDefinition): boolean {
 }
 
 function formatIssues(error: z.ZodError): string {
-  return error.issues.map((i) => `${i.path.join(".") || "(racine)"}: ${i.message}`).join("; ");
+  return error.issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ");
 }
 
 export function validateToolInput(tool: ToolDefinition, input: unknown): unknown {

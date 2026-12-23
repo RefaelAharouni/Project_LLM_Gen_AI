@@ -17,7 +17,7 @@ const toCents = (value: number): number => Math.round(value * 100) / 100;
 /** Usual formula for a fixed-rate loan, rounded to the cent: P·r / (1 − (1 + r)^−n). */
 export function computeLoan(amount: number, durationMonths: number) {
   const rate = RATES.find((r) => durationMonths <= r.maxMonths);
-  if (!rate) throw new Error(`Durée de prêt non prise en charge : ${durationMonths} mois`);
+  if (!rate) throw new Error(`Loan duration not supported: ${durationMonths} months`);
   const r = rate.annualRatePercent / 100 / 12;
   const monthlyPayment = toCents((amount * r) / (1 - (1 + r) ** -durationMonths));
   const totalRepaid = toCents(monthlyPayment * durationMonths);

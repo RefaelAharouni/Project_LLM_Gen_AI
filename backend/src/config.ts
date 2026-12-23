@@ -70,11 +70,11 @@ export function loadThresholds(path: string): Thresholds {
   try {
     json = JSON.parse(readFileSync(path, "utf8"));
   } catch (err) {
-    throw new Error(`Seuils illisibles dans ${path} : ${(err as Error).message}`);
+    throw new Error(`Cannot read the thresholds in ${path}: ${(err as Error).message}`);
   }
   const parsed = thresholdsSchema.safeParse(json);
   if (!parsed.success) {
-    throw new Error(`Seuils invalides dans ${path} : ${parsed.error.message}`);
+    throw new Error(`Invalid thresholds in ${path}: ${parsed.error.message}`);
   }
   return { ...DEFAULT_THRESHOLDS, ...parsed.data };
 }
@@ -85,7 +85,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const parsed = envSchema.safeParse(cleaned);
   if (!parsed.success) {
     const details = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
-    throw new Error(`Configuration .env invalide : ${details}`);
+    throw new Error(`Invalid .env configuration: ${details}`);
   }
   const e = parsed.data;
   return {

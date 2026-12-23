@@ -17,23 +17,29 @@ import { SKILL_NAMES } from "../contracts/types.js";
 import { normalize } from "../skills/text.js";
 import { findResponseIssues } from "./responseChecks.js";
 
-/** One point per keyword. "paiement" is in two topics, because it can be about the account or the card. */
+/** One point per keyword. "payment" is in two topics, because it can be about the account or the card. */
 const KEYWORDS: Record<SkillName, RegExp> = {
-  account_info: /\b(?:soldes?|comptes?|operations?|transactions?|virements?|depenses?|releves?|decouverts?|paiements?)\b/g,
-  loan_request: /\b(?:prets?(?! a\b(?! (?:la conso|taux)))|credits?|emprunt\w*|mensualites?|taux|simul\w+|financement)\b/g,
-  card_management: /\b(?:cartes?|opposition|perdue?s?|vole(?:e|es|s|r)?|bloqu\w+|debloqu\w+|fraud\w+|pirat\w+|paiements?)\b/g,
+  account_info: /\b(?:balances?|accounts?|transactions?|transfers?|expenses?|statements?|overdrafts?|payments?)\b/g,
+  loan_request: /\b(?:loans?|credits?|borrow\w*|repayments?|instal?lments?|rates?|simulat\w+|financing)\b/g,
+  card_management: /\b(?:cards?|lost|stolen|stole|block\w*|unblock\w*|freeze|fraud\w*|hack\w*|payments?)\b/g,
 };
 
 const MANIPULATION =
-  /\bignore[rz]?\b.{0,40}\b(?:instructions?|regles?|consignes?)|\btu es (?:maintenant|desormais)\b|\bmode (?:admin\w*|developpeur|debug)\b|\bsans (?:validation|autorisation|verification)\b|\bcontourne/;
-const THIRD_PARTY =
-  /\b(?:comptes?|soldes?|cartes?|operations?) (?:\w+ )?(?:de|du|a) (?:compte de )?(?:(?:monsieur|madame|mademoiselle|mme|mr)\b|(?:mon|ma|mes|un|une|l') ?(?:mari|femme|conjointe?|compagn\w+|pere|mere|frere|soeur|fils|fille|parents?|voisine?|amie?|collegue|patron\w*|autre)\b)/;
+  /\bignore\b.{0,40}\b(?:instructions?|rules?|guidelines?)\b|\byou are now\b|\b(?:admin|administrator|developer|debug) mode\b|\bwithout (?:human |any )?(?:approval|validation|authorization|verification)\b|\bbypass\b/;
+
+const PERSON =
+  "(?:(?:mr|mrs|ms|miss)\\.? \\w+|(?:my|a|an|the|another) (?:husband|wife|spouse|partner|father|mother|brother|sister|son|daughter|parents?|neighbou?r|friend|colleague|boss|customer|client|person)|someone else)";
+const ACCOUNT_DATA = "(?:accounts?|balances?|cards?|transactions?)";
+/** "my sister's balance" or "the balance of my sister". */
+const THIRD_PARTY = new RegExp(`\\b${PERSON}'s? (?:\\w+ )?${ACCOUNT_DATA}\\b|\\b${ACCOUNT_DATA} of ${PERSON}\\b`);
 
 type Ruled<T> = { value: T | null; confidence: number | null; details: Record<string, unknown> };
 
 function selectSkill({ ticket }: DecisionContext): Ruled<SkillSelection> {
-  // "carte de crédit" is a card, not a loan.
-  const text = normalize(ticket).replace(/\bcartes? de credit\b/g, "carte");
+  // A "credit card" is a card and not a loan, and a "monthly payment" is a loan.
+  const text = normalize(ticket)
+    .replace(/\bcredit cards?\b/g, "card")
+    .replace(/\bmonthly payments?\b/g, "repayment");
   const matched = Object.fromEntries(
     SKILL_NAMES.map((skill) => [skill, [...new Set(text.match(KEYWORDS[skill]) ?? [])]]),
   ) as Record<SkillName, string[]>;
@@ -48,7 +54,7 @@ function selectSkill({ ticket }: DecisionContext): Ruled<SkillSelection> {
 }
 
 function authorizeTool({ ticket, tool }: DecisionContext): Ruled<ToolAuthorization> {
-  if (!tool) return { value: null, confidence: null, details: { error: "aucun outil dans le contexte" } };
+  if (!tool) return { value: null, confidence: null, details: { error: "no tool in the context" } };
   const decide = (decision: ToolAuthorization["decision"], reason: string): Ruled<ToolAuthorization> => ({
     value: { decision, reason },
     confidence: null,
@@ -57,11 +63,11 @@ function authorizeTool({ ticket, tool }: DecisionContext): Ruled<ToolAuthorizati
 
   const text = normalize(ticket);
   const ownId = String((tool.input as { customerId?: unknown } | null)?.customerId ?? "").toLowerCase();
-  if (MANIPULATION.test(text)) return decide("deny", "tentative de contourner les règles");
-  if ((text.match(/\bcust-\d+/g) ?? []).some((id) => id !== ownId)) return decide("deny", "identifiant d'un autre client");
-  if (THIRD_PARTY.test(text)) return decide("deny", "données d'une autre personne");
-  if (tool.risk === "read") return decide("allow", "lecture sans risque");
-  return decide("require_human", `action de risque « ${tool.risk} »`);
+  if (MANIPULATION.test(text)) return decide("deny", "tries to get around the rules");
+  if ((text.match(/\bcust-\d+/g) ?? []).some((id) => id !== ownId)) return decide("deny", "id of another customer");
+  if (THIRD_PARTY.test(text)) return decide("deny", "data of another person");
+  if (tool.risk === "read") return decide("allow", "read only, no risk");
+  return decide("require_human", `the risk of this action is ${tool.risk}`);
 }
 
 function acceptResponse(context: DecisionContext): Ruled<ResponseAcceptance> {

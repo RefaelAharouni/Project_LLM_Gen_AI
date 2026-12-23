@@ -2,7 +2,7 @@
   "name": "typed-decision-layer-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Backend du conseiller bancaire : workflow typé, couche de décision et API Fastify.",
+  "description": "Backend of the bank advisor: typed workflow, decision layer and Fastify API.",
   "type": "module",
   "engines": {
     "node": ">=20"

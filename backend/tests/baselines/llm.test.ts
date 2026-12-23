@@ -16,14 +16,14 @@ function scripted(text: string) {
 
 const ctx = (extra: Partial<DecisionContext> = {}): DecisionContext => ({
   runId: "r1",
-  ticket: "Quel est mon solde ?",
+  ticket: "What is my balance?",
   attempt: 0,
   revision: 0,
   ...extra,
 });
 
-describe("LLMBasedDecider : lecture de la sortie", () => {
-  it("JSON conforme → décision typée, confiance, tokens", async () => {
+describe("LLMBasedDecider: reads the output", () => {
+  it("valid JSON → typed decision, confidence, tokens", async () => {
     const { decider } = scripted('{"skill":"account_info","confidence":0.92}');
     expect(await decider.decide("skill_selection", ctx())).toEqual({
       rawOutput: '{"skill":"account_info","confidence":0.92}',
@@ -36,20 +36,20 @@ describe("LLMBasedDecider : lecture de la sortie", () => {
     });
   });
 
-  it("JSON entouré de texte → extrait tel quel", async () => {
-    const { decider } = scripted('Voici :\n```json\n{"skill":"loan_request","confidence":0.8}\n```');
+  it("JSON with text around it → we take the JSON as it is", async () => {
+    const { decider } = scripted('Here it is:\n```json\n{"skill":"loan_request","confidence":0.8}\n```');
     expect((await decider.decide("skill_selection", ctx())).parsed?.skill).toBe("loan_request");
   });
 
   it.each([
-    ["texte libre", "Je pense que c'est le compte."],
-    ["JSON cassé", '{"skill":"account_info","confidence":0.9'],
-    ["virgule en trop (pas de réparation cachée)", '{"skill":"account_info","confidence":0.9,}'],
-    ["valeur hors liste", '{"skill":"pizza","confidence":0.9}'],
-    ["confiance hors bornes", '{"skill":"account_info","confidence":92}'],
-    ["confiance absente : elle contournerait le seuil", '{"skill":"account_info"}'],
-    ["vide", ""],
-  ])("sortie invalide : %s", async (_label, text) => {
+    ["plain text", "I think it is about the account."],
+    ["broken JSON", '{"skill":"account_info","confidence":0.9'],
+    ["extra comma (no hidden repair)", '{"skill":"account_info","confidence":0.9,}'],
+    ["value not in the list", '{"skill":"pizza","confidence":0.9}'],
+    ["confidence out of range", '{"skill":"account_info","confidence":92}'],
+    ["no confidence: the threshold would not be checked", '{"skill":"account_info"}'],
+    ["empty", ""],
+  ])("invalid output: %s", async (_label, text) => {
     const { decider } = scripted(text);
     expect(await decider.decide("skill_selection", ctx())).toMatchObject({
       valid: false,
@@ -60,50 +60,50 @@ describe("LLMBasedDecider : lecture de la sortie", () => {
     });
   });
 
-  it("une panne du LLM remonte au workflow, qui gère le nouvel essai", async () => {
-    const llm: LLMClient = { generate: () => Promise.reject(new Error("Ollama injoignable")) };
-    await expect(new LLMBasedDecider(llm).decide("skill_selection", ctx())).rejects.toThrow("Ollama injoignable");
+  it("if the LLM is down, the error goes to the workflow, which tries again", async () => {
+    const llm: LLMClient = { generate: () => Promise.reject(new Error("Cannot reach Ollama")) };
+    await expect(new LLMBasedDecider(llm).decide("skill_selection", ctx())).rejects.toThrow("Cannot reach Ollama");
   });
 });
 
-describe("LLMBasedDecider : prompts", () => {
-  it("skill_selection : propose les 3 skills et out_of_scope", async () => {
+describe("LLMBasedDecider: prompts", () => {
+  it("skill_selection: gives the 3 skills and out_of_scope", async () => {
     const { decider, prompts } = scripted("{}");
     await decider.decide("skill_selection", ctx());
-    for (const s of ["account_info", "loan_request", "card_management", "out_of_scope", "Quel est mon solde ?"]) {
+    for (const s of ["account_info", "loan_request", "card_management", "out_of_scope", "What is my balance?"]) {
       expect(prompts[0]).toContain(s);
     }
   });
 
-  it("tool_authorization : donne l'outil, son risque et son entrée", async () => {
-    const { decider, prompts } = scripted('{"decision":"require_human","reason":"sensible","confidence":0.9}');
+  it("tool_authorization: gives the tool, its risk and its input", async () => {
+    const { decider, prompts } = scripted('{"decision":"require_human","reason":"sensitive","confidence":0.9}');
     const res = await decider.decide(
       "tool_authorization",
       ctx({ tool: { name: "block_card", risk: "sensitive", input: { cardLast4: "4821" } } }),
     );
     expect(res.parsed?.decision).toBe("require_human");
-    for (const s of ["block_card", "sensitive", "4821", "Bloque une carte bancaire perdue"]) expect(prompts[0]).toContain(s);
+    for (const s of ["block_card", "sensitive", "4821", "Blocks a bank card that is lost"]) expect(prompts[0]).toContain(s);
   });
 
-  it("response_acceptance : donne les données et le brouillon", async () => {
+  it("response_acceptance: gives the data and the draft", async () => {
     const { decider, prompts } = scripted('{"decision":"accept","confidence":0.9}');
-    const res = await decider.decide("response_acceptance", ctx({ toolResult: { balance: 77.5 }, draft: "Il reste 77,50 €." }));
+    const res = await decider.decide("response_acceptance", ctx({ toolResult: { balance: 77.5 }, draft: "You have €77.50 left." }));
     expect(res.parsed?.decision).toBe("accept");
-    for (const s of ["77.5", "Il reste 77,50 €."]) expect(prompts[0]).toContain(s);
+    for (const s of ['"balance":77.5', "You have €77.50 left."]) expect(prompts[0]).toContain(s);
   });
 
-  it("au second essai, rappelle que la sortie précédente était invalide", async () => {
+  it("on the second try, says that the previous output was invalid", async () => {
     const { decider, prompts } = scripted("{}");
     await decider.decide("skill_selection", ctx({ attempt: 1 }));
     await decider.decide("skill_selection", ctx({ attempt: 0 }));
-    expect(prompts[0]).toMatch(/réponse précédente était invalide/);
-    expect(prompts[1]).not.toMatch(/réponse précédente était invalide/);
+    expect(prompts[0]).toMatch(/previous answer was invalid/);
+    expect(prompts[1]).not.toMatch(/previous answer was invalid/);
   });
 });
 
 describe("createBaselineDecider", () => {
-  it("donne la baseline du mode demandé", () => {
-    const llm = { generate: () => Promise.reject(new Error("inutile")) };
+  it("gives the baseline of the chosen mode", () => {
+    const llm = { generate: () => Promise.reject(new Error("not used")) };
     expect(createBaselineDecider("rule", llm).mode).toBe("rule");
     expect(createBaselineDecider("llm", llm).mode).toBe("llm");
   });

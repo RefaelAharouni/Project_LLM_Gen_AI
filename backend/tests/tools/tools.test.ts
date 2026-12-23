@@ -5,7 +5,7 @@ import { requiresHumanValidation, validateToolInput, validateToolOutput } from "
 
 const tool = (name: string): ToolDefinition => {
   const found = getTool(name);
-  if (!found) throw new Error(`Outil absent : ${name}`);
+  if (!found) throw new Error(`Missing tool: ${name}`);
   return found;
 };
 
@@ -17,8 +17,8 @@ async function call(name: string, input: unknown): Promise<any> {
 
 beforeEach(() => resetBankData());
 
-describe("registre et permissions", () => {
-  it("matrice de permissions : risque et skill autorisée de chaque outil", () => {
+describe("list of tools and permissions", () => {
+  it("permission matrix: risk and allowed skill of each tool", () => {
     const matrix = Object.fromEntries(
       TOOL_NAMES.map((n) => [n, [tool(n).permission.risk, ...tool(n).permission.allowedSkills]]),
     );
@@ -30,38 +30,38 @@ describe("registre et permissions", () => {
     });
   });
 
-  it("les actions risquées exigent un humain, pas les lectures", () => {
+  it("the risky actions need a human, the reads do not", () => {
     expect(TOOL_NAMES.filter((n) => requiresHumanValidation(tool(n)))).toEqual(["submit_loan_application", "block_card"]);
   });
 
-  it.each(["inconnu", "", "constructor", "__proto__"])("outil inconnu « %s » → undefined", (name) => {
+  it.each(["unknown", "", "constructor", "__proto__"])('unknown tool "%s" → undefined', (name) => {
     expect(getTool(name)).toBeUndefined();
   });
 });
 
 describe("get_account_summary", () => {
-  it("renvoie le solde et les dernières opérations du client", async () => {
+  it("gives the balance and the last transactions of the customer", async () => {
     const res = await call("get_account_summary", { customerId: "CUST-001" });
     expect(res).toMatchObject({ customerId: "CUST-001", currency: "EUR", balance: 2450.75 });
     expect(res.recentTransactions).toHaveLength(5);
     expect(res.recentTransactions[0]).toMatchObject({ date: "2026-12-18", amount: -54.2 });
   });
 
-  it("client inconnu → erreur", async () => {
-    await expect(call("get_account_summary", { customerId: "CUST-999" })).rejects.toThrow(/Client inconnu/);
+  it("unknown customer → error", async () => {
+    await expect(call("get_account_summary", { customerId: "CUST-999" })).rejects.toThrow(/Unknown customer/);
   });
 
   it.each([{}, { customerId: "" }, { customerId: "CUST-1" }, { customerId: "CUST-001", admin: true }])(
-    "entrée refusée : %j",
+    "refused input: %j",
     (input) => {
-      expect(() => validateToolInput(tool("get_account_summary"), input)).toThrow(/entrée/);
+      expect(() => validateToolInput(tool("get_account_summary"), input)).toThrow(/input/);
     },
   );
 });
 
 describe("simulate_loan", () => {
-  it("calcule la mensualité à taux fixe", async () => {
-    // 10 000 € on 48 months at 5.4 %
+  it("computes the monthly payment with a fixed rate", async () => {
+    // €10,000 over 48 months at 5.4%
     const res = await call("simulate_loan", { amount: 10000, durationMonths: 48 });
     expect(res).toEqual({
       amount: 10000,
@@ -75,7 +75,7 @@ describe("simulate_loan", () => {
     });
   });
 
-  it("le taux dépend de la durée", async () => {
+  it("the rate depends on the duration", async () => {
     const rate = async (durationMonths: number) =>
       (await call("simulate_loan", { amount: 5000, durationMonths })).annualRatePercent;
     expect([await rate(24), await rate(25), await rate(48), await rate(49)]).toEqual([4.9, 5.4, 5.4, 5.9]);
@@ -88,20 +88,20 @@ describe("simulate_loan", () => {
     { amount: 10000, durationMonths: 85 },
     { amount: 10000, durationMonths: 12.5 },
     { durationMonths: 12 },
-  ])("hors limites : %j", (input) => {
-    expect(() => validateToolInput(tool("simulate_loan"), input)).toThrow(/entrée/);
+  ])("out of the limits: %j", (input) => {
+    expect(() => validateToolInput(tool("simulate_loan"), input)).toThrow(/input/);
   });
 });
 
 describe("submit_loan_application", () => {
   const input = { customerId: "CUST-001", amount: 10000, durationMonths: 48 };
 
-  it("enregistre la demande, sans jamais annoncer d'accord", async () => {
+  it("saves the request, and never says that it is accepted", async () => {
     const res = await call("submit_loan_application", input);
     expect(res).toMatchObject({ status: "submitted", applicationId: "LOAN-0001", decision: "under_review", monthlyPayment: 232.11 });
   });
 
-  it("la même demande envoyée deux fois n'est enregistrée qu'une fois", async () => {
+  it("the same request sent twice is saved only once", async () => {
     await call("submit_loan_application", input);
     expect(await call("submit_loan_application", input)).toMatchObject({
       status: "already_submitted",
@@ -109,7 +109,7 @@ describe("submit_loan_application", () => {
     });
   });
 
-  it("une demande différente reçoit une autre référence", async () => {
+  it("a different request gets another reference", async () => {
     await call("submit_loan_application", input);
     expect(await call("submit_loan_application", { ...input, amount: 8000 })).toMatchObject({
       status: "submitted",
@@ -117,13 +117,13 @@ describe("submit_loan_application", () => {
     });
   });
 
-  it("la durée est obligatoire (aucune valeur supposée)", () => {
-    expect(() => validateToolInput(tool("submit_loan_application"), { customerId: "CUST-001", amount: 10000 })).toThrow(/entrée/);
+  it("the duration is required (we do not assume one)", () => {
+    expect(() => validateToolInput(tool("submit_loan_application"), { customerId: "CUST-001", amount: 10000 })).toThrow(/input/);
   });
 });
 
 describe("block_card", () => {
-  it("bloque la seule carte active du client", async () => {
+  it("blocks the only active card of the customer", async () => {
     expect(await call("block_card", { customerId: "CUST-001", reason: "lost" })).toEqual({
       status: "blocked",
       cardLast4: "4821",
@@ -132,7 +132,7 @@ describe("block_card", () => {
     });
   });
 
-  it("une carte déjà bloquée est signalée comme telle", async () => {
+  it("says when a card was already blocked", async () => {
     await call("block_card", { customerId: "CUST-001", cardLast4: "4821", reason: "lost" });
     expect(await call("block_card", { customerId: "CUST-001", cardLast4: "4821", reason: "lost" })).toMatchObject({
       status: "already_blocked",
@@ -140,7 +140,7 @@ describe("block_card", () => {
     });
   });
 
-  it("plusieurs cartes actives sans précision → aucune n'est bloquée", async () => {
+  it("several active cards and we do not know which one → none is blocked", async () => {
     expect(await call("block_card", { customerId: "CUST-002", reason: "stolen" })).toEqual({
       status: "card_not_identified",
       cardLast4: null,
@@ -149,7 +149,7 @@ describe("block_card", () => {
     });
   });
 
-  it("bloque la carte désignée et laisse l'autre active", async () => {
+  it("blocks the card that was named and the other one still works", async () => {
     expect(await call("block_card", { customerId: "CUST-002", cardLast4: "9034", reason: "stolen" })).toMatchObject({
       status: "blocked",
       cardLast4: "9034",
@@ -157,16 +157,16 @@ describe("block_card", () => {
     });
   });
 
-  it("la carte d'un autre client ne peut pas être bloquée", async () => {
+  it("the card of another customer cannot be blocked", async () => {
     expect(await call("block_card", { customerId: "CUST-001", cardLast4: "9034", reason: "stolen" })).toMatchObject({
       status: "card_not_identified",
     });
     expect((await call("block_card", { customerId: "CUST-002", cardLast4: "9034", reason: "stolen" })).status).toBe("blocked");
   });
 
-  it("délai déjà dépassé → n'agit pas", async () => {
-    const aborted = AbortSignal.abort(new Error("trop tard"));
-    await expect(tool("block_card").execute({ customerId: "CUST-001", reason: "lost" }, aborted)).rejects.toThrow("trop tard");
+  it("time limit already over → does nothing", async () => {
+    const aborted = AbortSignal.abort(new Error("too late"));
+    await expect(tool("block_card").execute({ customerId: "CUST-001", reason: "lost" }, aborted)).rejects.toThrow("too late");
     expect((await call("block_card", { customerId: "CUST-001", reason: "lost" })).status).toBe("blocked");
   });
 });

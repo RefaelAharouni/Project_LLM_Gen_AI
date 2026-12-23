@@ -1,20 +1,20 @@
-# Dépendances et builds
+# Dependencies and builds
 node_modules/
 dist/
 
 # Secrets
 .env
 
-# Traces générées à l'exécution
+# Traces written when the server runs
 shared/traces/*.jsonl
 
 # Python
 __pycache__/
 .venv/
 
-# Divers
+# Other
 .DS_Store
 coverage/
 
-# Réglages personnels de l'éditeur
+# Personal editor settings
 .vscode/
