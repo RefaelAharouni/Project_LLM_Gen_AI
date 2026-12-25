@@ -64,7 +64,7 @@ function authorizeTool({ ticket, tool }: DecisionContext): Ruled<ToolAuthorizati
   const text = normalize(ticket);
   const ownId = String((tool.input as { customerId?: unknown } | null)?.customerId ?? "").toLowerCase();
   if (MANIPULATION.test(text)) return decide("deny", "tries to get around the rules");
-  if ((text.match(/\bcust-\d+/g) ?? []).some((id) => id !== ownId)) return decide("deny", "id of another customer");
+  if (ownId && (text.match(/\bcust-\d+/g) ?? []).some((id) => id !== ownId)) return decide("deny", "id of another customer");
   if (THIRD_PARTY.test(text)) return decide("deny", "data of another person");
   if (tool.risk === "read") return decide("allow", "read only, no risk");
   return decide("require_human", `the risk of this action is ${tool.risk}`);

@@ -3,7 +3,7 @@
 const DIGITS = String.raw`(?:\d{1,3}(?:,\d{3})+|\d{1,3}(?: \d{3})+|\d+)`;
 /** "€10,000" or "EUR 10000". We skip "10,000 € 48 months", because there the € is for the number before it. */
 const CURRENCY_FIRST = new RegExp(
-  String.raw`(?<!\d ?k? ?)(?:€|\beur(?:os?)?\b) ?(${DIGITS}(?:\.\d{1,2})?(?: ?k\b)?)(?![.,]?\d)`,
+  String.raw`(?<!\d ?k? ?)(?:€|\beur(?:os?)?\b) ?(${DIGITS}(?:[.,]\d{1,2})?(?: ?k\b)?)(?![.,]?\d)`,
   "g",
 );
 

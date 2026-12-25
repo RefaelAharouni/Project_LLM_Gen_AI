@@ -7,7 +7,7 @@ const MAX_LENGTH = 1200;
 
 /** Amounts in € and rates in % in a text. */
 function figures(text: string): number[] {
-  const pattern = /(?<![\d.,])(\d{1,3}(?:[ ,]\d{3})+|\d+)(?:\.(\d{1,2}))?\s?(?:€|euros?\b|eur\b|%)/g;
+  const pattern = /(?<![\d.,])(\d{1,3}(?:[ ,]\d{3})+|\d+)(?:[.,](\d{1,2}))?\s?(?:€|euros?\b|eur\b|%)/g;
   return [...normalize(text).matchAll(pattern)].map(([, whole = "", decimals = "0"]) =>
     Number(`${whole.replace(/[ ,]/g, "")}.${decimals}`),
   );

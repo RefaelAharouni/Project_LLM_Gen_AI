@@ -14,7 +14,7 @@ import { SKILL_NAMES } from "../contracts/types.js";
 import { getSkill } from "../skills/index.js";
 import { quoteCustomer } from "../skills/prompts.js";
 import { getTool } from "../tools/index.js";
-import { DECISION_SCHEMAS } from "../workflow/guards.js";
+import { parseAndValidateDecision } from "../decision/schemas.js";
 
 const CONFIDENCE = '"confidence" is a number between 0 and 1: how sure you are. Lower it if the request is not clear.';
 
@@ -63,17 +63,6 @@ const PROMPTS: Record<DecisionPoint, (context: DecisionContext) => string[]> = {
   ],
 };
 
-/** Takes the JSON out of the text. If it is broken, we return null. */
-function extractJson(text: string): unknown {
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start === -1 || end < start) return null;
-  try {
-    return JSON.parse(text.slice(start, end + 1));
-  } catch {
-    return null;
-  }
-}
 
 export class LLMBasedDecider implements Decider {
   readonly mode = "llm" as const;
@@ -95,14 +84,12 @@ export class LLMBasedDecider implements Decider {
     ].join("\n\n");
 
     const res = await this.llm.generate(prompt, signal);
-    const check = DECISION_SCHEMAS[point].safeParse(extractJson(res.text));
-    // We need the confidence, because without it the workflow does not check the threshold.
-    const parsed = check.success && check.data.confidence !== undefined ? (check.data as DecisionTypes[P]) : null;
+    const validation = parseAndValidateDecision(point, res.text, { requireConfidence: true, });
     return {
       rawOutput: res.text,
-      parsed,
-      confidence: parsed?.confidence ?? null,
-      valid: parsed !== null,
+      parsed: validation.parsed,
+      confidence: validation.confidence,
+      valid: validation.valid,
       decisionSource: this.mode,
       latencyMs: res.latencyMs,
       tokensUsed: res.inputTokens + res.outputTokens,

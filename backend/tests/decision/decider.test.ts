@@ -114,18 +114,13 @@ describe("TypedDecider (validation and the 3 decision points)", () => {
     expect(out.rawOutput).toBe(raw);
   });
 
-  it("turns an adapter error into an invalid outcome without crashing", async () => {
+  it("lets adapter error propagate to the workflow (tracked separately from invalid JSON)", async () => {
     const failingAdapter: DecisionModelAdapter = {
       modelId: "broken",
-      async call() {
-        throw new Error("Connection refused");
-      },
+      async call() { throw new Error("Connection refused"); },
     };
     const decider = new TypedDecider({ adapter: failingAdapter });
-    const out = await decider.decide("skill_selection", baseCtx);
-    expect(out.valid).toBe(false);
-    expect(out.parsed).toBeNull();
-    expect(out.rawOutput).toContain("Connection refused");
+    await expect(decider.decide("skill_selection", baseCtx)).rejects.toThrow("Connection refused");
   });
 });
 

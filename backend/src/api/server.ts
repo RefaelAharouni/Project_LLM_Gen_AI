@@ -114,15 +114,20 @@ async function main(): Promise<void> {
     ? llmModule.createLLMClient(config.llmProvider)
     : { generate: notPlugged(MODULES.llm.label) };
 
+  if (decision?.registerDecider) {
+    decision.registerDecider("rule", createBaselineDecider("rule", llm));
+    decision.registerDecider("llm", createBaselineDecider("llm", llm));
+  }
+
   const tracer = new Tracer(config.tracesDir);
   const engine = new WorkflowEngine({
     // rule and llm are our baselines, only the decider mode needs the decision module.
     getDecider: (mode: DecisionMode): Decider => {
-      if (mode !== "decider") return createBaselineDecider(mode, llm);
+      if (mode !== "decider") return decision?.registerDecider ? decision.getDecider(mode) : createBaselineDecider(mode, llm);
       return decision ? decision.getDecider(mode) : notPlugged(MODULES.decision.label)();
     },
     llm,
-    getTool: tools ? (name) => tools.getTool(name) : notPlugged(MODULES.tools.label),
+    getTool: tools ? (name) => tools.getTool(name): notPlugged(MODULES.tools.label),
     getSkill: skills ? (name) => skills.getSkill(name) : notPlugged(MODULES.skills.label),
     tracer,
     limits: config,

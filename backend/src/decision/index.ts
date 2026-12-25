@@ -43,5 +43,5 @@ export function getDecider(mode: DecisionMode): Decider {
         return decider;
     }
 
-    throw new ModuleNotPluggedError(`Baseline "${mode}" waiting for backend/src/baselines/`);
+    throw new ModuleNotPluggedError(`Baseline "${mode}" is not registered (call registerDecider("${mode}", createBaselineDecider("${mode}", llm)) first)`);
 }

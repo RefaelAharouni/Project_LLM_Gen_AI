@@ -5,12 +5,17 @@ export interface ValidationOutcome<T> { valid: boolean; parsed: T | null; confid
 
 export interface ValidateDecisionOptions { requireConfidence?: boolean; }
 
+function extractJSON(text: string): unknown {
+    if (text.indexOf('{') === -1 || text.lastIndexOf('}') < text.indexOf('{')) return null;
+    try { return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); }
+    catch { return null; }
+}
+
 export function parseAndValidateDecision<P extends DecisionPoint>(point: P, rawOutput: string, options: ValidateDecisionOptions = {}): ValidationOutcome<DecisionTypes[P]> {
     const requireConfidence = options.requireConfidence?? true;
-    let json: unknown;
+    const json = extractJSON(rawOutput);
 
-    try { json = JSON.parse(rawOutput); }
-    catch { return { valid: false, parsed: null, confidence: null, errors: ["Raw output that is impossible to parse in JSON"]};}
+    if (json === null) return { valid: false, parsed: null, confidence: null, errors: ["Raw output does not contain a valid JSON object"] };
 
     const checkValidity = DECISION_SCHEMAS[point].safeParse(json);
     if (!checkValidity.success) {
@@ -26,7 +31,7 @@ export function parseAndValidateDecision<P extends DecisionPoint>(point: P, rawO
     const confidence = typeof finalValue.confidence === "number" && Number.isFinite(finalValue.confidence) ? finalValue.confidence: null;
 
     if (requireConfidence && confidence === null) {
-        return { valid: false, parsed: null, confidence: null, errors: ["confidence's value expected to be numerical and in [0, 1]"]};
+        return { valid: false, parsed: null, confidence: null, errors: ["confidence must be a number in [0, 1]"]};
     }
 
     return { valid: true, parsed: finalValue, confidence, errors: [] };
