@@ -1,0 +1,25 @@
+{
+  "dataset": "dev",
+  "backend_commit": "d05d92fa8d5c24d44035de22bd2386ff5d25812f",
+  "hardware": "Apple M2, 24 GB",
+  "provider": "ollama",
+  "model": "gemma3:12b",
+  "model_id": "b92b218582c5",
+  "warmup": true,
+  "action_timeout_ms": 15000,
+  "max_steps": 12,
+  "max_retries": 1,
+  "max_revisions": 1,
+  "thresholds": {"skill_selection": 0.6, "tool_authorization": 0.8, "response_acceptance": 0.7},
+  "modes": [
+    "rule",
+    "llm"
+  ],
+  "executed": [
+    "rule",
+    "llm"
+  ],
+  "reused_from": null,
+  "base_url": "http://localhost:3000",
+  "timeout": 90
+}
