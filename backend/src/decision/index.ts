@@ -17,16 +17,17 @@ export function registerDecider(mode: DecisionMode, decider: Decider): void {
 export function resetDeciderRegistry(): void { registry.clear(); }
 
 export function createDeciderFromEnv(env: NodeJS.ProcessEnv = process.env): TypedDecider {
-    const provider = (env["DECIDER_PROVIDER"] ?? "strands").toLowerCase();
-    const requireConfidence = env["DECIDER_REQUIRE_CONFIDENCE"] !== "false";
-    if (provider === "mock") { return new TypedDecider({ adapter: new MockDeciderAdapter(), mode: "decider", requireConfidence });}
+    const provider = (env["DECIDER_PROVIDER"]?.trim() || "strands").toLowerCase();
+    const requireConfidence = env["DECIDER_REQUIRE_CONFIDENCE"]?.trim().toLowerCase() !== "false";
+    if (provider === "mock") { return new TypedDecider({ adapter: new MockDeciderAdapter(), mode: "decider", requireConfidence }); }
+    if (provider !== "strands") { throw new Error(`Unknown DECIDER_PROVIDER: "${provider}" (possible values: mock, strands)`); }
 
     return new TypedDecider({
         adapter: new StrandsDeciderAdapter({
-            baseUrl: env["STRANDS_DECIDER_URL"] ?? "http://localhost:8000",
-            path: env["STRANDS_DECIDER_PATH"] ?? "/decide",
-            model: env["STRANDS_DECIDER_MODEL"] ?? "strands-decider",
-            apiKey: env["STRANDS_DECIDER_API_KEY"] || undefined,
+            baseUrl: env["STRANDS_DECIDER_URL"]?.trim() || "http://localhost:8000",
+            path: env["STRANDS_DECIDER_PATH"]?.trim() || "/v1/systemone",
+            model: env["STRANDS_DECIDER_MODEL"]?.trim() || "strands-decider-E2B-gemma4-v2-2611",
+            apiKey: env["STRANDS_DECIDER_API_KEY"]?.trim() || undefined,
         }),
         mode: "decider",
         requireConfidence

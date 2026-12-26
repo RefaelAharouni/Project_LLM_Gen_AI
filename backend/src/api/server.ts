@@ -146,12 +146,22 @@ async function main(): Promise<void> {
     },
   });
 
+  const deciderProvider = (process.env.DECIDER_PROVIDER?.trim() || "strands").toLowerCase();
+  if (decision && config.decisionMode === "decider") { decision.getDecider("decider"); }
+  if (decision && deciderProvider === "mock") { 
+    console.warn("⚠️  [decision] DECIDER_PROVIDER=mock is active: do NOT use mock mode for evaluation benchmarks.");
+  }
+
   await app.listen({ port: config.port, host: config.host });
+
   console.log(
     `🏦 Bank advisor ready on http://localhost:${config.port} ` +
-      `(mode=${config.decisionMode}, MAX_STEPS=${config.maxSteps}, TIMEOUT_MS=${config.timeoutMs})`,
+      `(mode=${config.decisionMode}, deciderProvider=${deciderProvider}, llmProvider=${config.llmProvider}, ` +
+      `MAX_STEPS=${config.maxSteps}, TIMEOUT_MS=${config.timeoutMs})`,
   );
+  console.log(`   Thresholds: ${JSON.stringify(config.thresholds)}`);
   console.log(`   Traces: ${config.tracesDir}`);
+
 }
 
 main().catch((err: unknown) => {

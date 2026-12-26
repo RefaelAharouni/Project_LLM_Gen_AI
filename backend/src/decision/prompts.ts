@@ -76,14 +76,19 @@ export function serializeDecisionContext(p: DecisionPoint, context: DecisionCont
         return { 
             ...base, 
             skill: context.skill, 
-            tool: context.tool 
+            tool: context.tool
                 ? { ...context.tool, ...(toolDescription !== undefined && { description: toolDescription }) }
                 : undefined,
         };
     }
 
     if (p === "response_acceptance") {
-        return { ...base, skill: context.skill, toolResult: context.toolResult, draft: context.draft };
+        return { 
+            ...base, 
+            skill: context.skill, 
+            toolResult: context.toolResult ?? "No tool was called, no action was done.", 
+            draft: context.draft 
+        };
     }
 
     return base;
