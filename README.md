@@ -37,7 +37,7 @@ and stops after 12 steps or 15 seconds per action.
 | `backend/src/baselines/` | William | `RuleBasedDecider` and `LLMBasedDecider` (`rule` and `llm` modes) | ✅ done |
 | `backend/scripts/` | William | test used to choose the model, with the raw outputs | ✅ done |
 | `backend/tests/` | Clarisse, Refaël, William (unit), Charles (integration) | Vitest tests (`tests/fakes/`: fake modules) | 🟡 tests of Clarisse, William and Refaël done, others to do |
-| `shared/thresholds.json` | Refaël | confidence thresholds, set with the results of the evaluation | ✅ done |
+| `shared/thresholds.json` | Refaël | Initial confidence thresholds (to tune with the evaluation results) | 🟡 Initial values (provided in feat-Clarisse) |
 | `shared/dataset/` | Eva | `dev.jsonl` and `test.jsonl` | ⏳ to do |
 | `eval/` | Eva | evaluation script, metrics, notebook, charts | ⏳ to do |
 | `frontend/` | Charles | Streamlit app (Live and Offline Replay) | ⏳ to do |

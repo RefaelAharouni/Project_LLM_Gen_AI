@@ -25,28 +25,16 @@ export class TypedDecider implements Decider {
 
     async decide<P extends DecisionPoint>(p: P, context: DecisionContext, signal?: AbortSignal): Promise<DecisionOutcome<DecisionTypes[P]>> {
         const started = performance.now();
-        try {
-            const result = await this.adapter.call(p, context, signal);
-            const validation = parseAndValidateDecision(p, result.rawOutput, { requireConfidence: this.requireConfidence });
-            return {
-                rawOutput: result.rawOutput,
-                parsed: validation.parsed,
-                confidence: validation.confidence,
-                valid: validation.valid,
-                decisionSource: this.mode,
-                latencyMs: Math.round(performance.now() - started),
-                ...(result.tokensUsed !== undefined && { tokensUsed: result.tokensUsed })
-            };
-        } catch (e) { 
-            const message = e instanceof Error ? e.message : String(e);
-            return {
-                rawOutput: JSON.stringify({ error: message }),
-                parsed: null,
-                confidence: null,
-                valid: false,
-                decisionSource: this.mode,
-                latencyMs: Math.round(performance.now() - started),
-            };
-        }
+        const result = await this.adapter.call(p, context, signal);
+        const validation = parseAndValidateDecision(p, result.rawOutput, { requireConfidence: this.requireConfidence });
+        return {
+            rawOutput: result.rawOutput,
+            parsed: validation.parsed,
+            confidence: validation.confidence,
+            valid: validation.valid,
+            decisionSource: this.mode,
+            latencyMs: Math.round(performance.now() - started),
+            ...(result.tokensUsed !== undefined && { tokensUsed: result.tokensUsed }),
+        };
     }
 }

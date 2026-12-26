@@ -141,6 +141,7 @@ export interface SkillDefinition {
 /** backend/src/decision/index.ts */
 export interface DecisionModule {
   getDecider(mode: DecisionMode): Decider;
+  registerDecider?(mode: DecisionMode, decider: Decider): void;
 }
 /** backend/src/llm/index.ts */
 export interface LLMModule {

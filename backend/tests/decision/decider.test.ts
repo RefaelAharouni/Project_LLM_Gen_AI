@@ -8,6 +8,7 @@ import {
   MockDeciderAdapter,
   StrandsDeciderAdapter,
   TypedDecider,
+  createDeciderFromEnv,
   getDecider,
   resetDeciderRegistry,
   type DecisionModelAdapter,
@@ -114,28 +115,36 @@ describe("TypedDecider (validation and the 3 decision points)", () => {
     expect(out.rawOutput).toBe(raw);
   });
 
-  it("turns an adapter error into an invalid outcome without crashing", async () => {
+  it("lets adapter error propagate to the workflow (tracked separately from invalid JSON)", async () => {
     const failingAdapter: DecisionModelAdapter = {
       modelId: "broken",
-      async call() {
-        throw new Error("Connection refused");
-      },
+      async call() { throw new Error("Connection refused"); },
     };
     const decider = new TypedDecider({ adapter: failingAdapter });
-    const out = await decider.decide("skill_selection", baseCtx);
-    expect(out.valid).toBe(false);
-    expect(out.parsed).toBeNull();
-    expect(out.rawOutput).toContain("Connection refused");
+    await expect(decider.decide("skill_selection", baseCtx)).rejects.toThrow("Connection refused");
   });
 });
 
 describe("StrandsDeciderAdapter", () => {
-  it("sends the expected payload and unwraps the JSON envelope", async () => {
+  it("sends the System One payload and unwraps a ChoiceAnswer envelope", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(
         JSON.stringify({
-          output: { skill: "card_management", confidence: 0.89 },
-          usage: { total_tokens: 24 },
+          model: "strands-decider-E2B-gemma4-v2-2611",
+          answers: {
+            skill_selection: {
+              type: "choice",
+              choice: "card_management",
+              probabilities: {
+                card_management: 0.89,
+                account_info: 0.05,
+                loan_request: 0.03,
+                out_of_scope: 0.03,
+              },
+              confidence: 0.89,
+            },
+          },
+          usage: { input_tokens: 179, output_tokens: 1 },
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
@@ -144,8 +153,8 @@ describe("StrandsDeciderAdapter", () => {
 
     const adapter = new StrandsDeciderAdapter({
       baseUrl: "http://localhost:8000",
-      path: "/decide",
-      model: "strands-decider",
+      path: "/v1/systemone",
+      model: "strands-decider-E2B-gemma4-v2-2611",
     });
 
     const controller = new AbortController();
@@ -157,21 +166,191 @@ describe("StrandsDeciderAdapter", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe("http://localhost:8000/decide");
+    expect(url).toBe("http://localhost:8000/v1/systemone");
     expect(init?.method).toBe("POST");
     expect(init?.signal).toBe(controller.signal);
 
-    const sentBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-    expect(sentBody["decision_point"]).toBe("skill_selection");
-    expect(sentBody["choices"]).toEqual(["account_info", "loan_request", "card_management", "out_of_scope"]);
-    expect(sentBody["instruction"]).toContain("account_info");
-    expect((sentBody["context"] as Record<string, unknown>)["attempt"]).toBe(0);
+    const sentBody = JSON.parse(String(init?.body)) as {
+      model?: string;
+      state: Record<string, unknown>;
+      questions: Record<
+        string,
+        { type: string; instructions: string; criteria: Record<string, string | null> }
+      >;
+    };
+    expect(sentBody.model).toBeUndefined();
+    expect(sentBody.state).toEqual({ ticket: "I lost my card" });
+    expect(sentBody.questions["skill_selection"]?.type).toBe("choice");
+    expect(Object.keys(sentBody.questions["skill_selection"]?.criteria ?? {})).toEqual([
+      "account_info",
+      "loan_request",
+      "card_management",
+      "out_of_scope",
+    ]);
+    expect(sentBody.questions["skill_selection"]?.instructions).toBeTruthy();
 
-    expect(res.tokensUsed).toBe(24);
+    expect(res.tokensUsed).toBe(180);
     expect(JSON.parse(res.rawOutput)).toEqual({
       skill: "card_management",
       confidence: 0.89,
     });
+  });
+
+  it("normalizes trailing slash / empty path, defaults modelId, and sends Bearer apiKey", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          model: "strands-decider-E2B-gemma4-v2-2611",
+          answers: {
+            skill_selection: {
+              type: "choice",
+              choice: "account_info",
+              probabilities: { account_info: 0.9 },
+              confidence: 0.9,
+            },
+          },
+          usage: { input_tokens: 100, output_tokens: 1 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const adapter = new StrandsDeciderAdapter({
+      baseUrl: "http://localhost:8000/",
+      path: "",
+      model: "",
+      apiKey: "secret-key",
+    });
+    await adapter.call("skill_selection", baseCtx);
+
+    expect(adapter.modelId).toBe("strands-decider-E2B-gemma4-v2-2611");
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("http://localhost:8000/v1/systemone");
+    expect((init?.headers as Record<string, string>)["Authorization"]).toBe("Bearer secret-key");
+  });
+
+  it("normalizes tool_authorization and response_acceptance ChoiceAnswer payloads", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "strands-decider-E2B-gemma4-v2-2611",
+            answers: {
+              tool_authorization: {
+                type: "choice",
+                choice: "allow",
+                probabilities: { allow: 0.97, require_human: 0.02, deny: 0.01 },
+                confidence: 0.95,
+              },
+            },
+            usage: { input_tokens: 240, output_tokens: 1 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "strands-decider-E2B-gemma4-v2-2611",
+            answers: {
+              response_acceptance: {
+                type: "choice",
+                choice: "accept",
+                probabilities: { accept: 0.91, revise: 0.06, escalate: 0.03 },
+                confidence: 0.91,
+              },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "strands-decider-E2B-gemma4-v2-2611",
+            answers: {
+              tool_authorization: {
+                type: "choice",
+                choice: "deny",
+                probabilities: {},
+                confidence: 0.94,
+              },
+            },
+            usage: { input_tokens: 20, output_tokens: 1 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const decider = new TypedDecider({
+      adapter: new StrandsDeciderAdapter({
+        baseUrl: "http://localhost:8000",
+        model: "strands-decider-E2B-gemma4-v2-2611",
+      }),
+    });
+    const auth = await decider.decide("tool_authorization", {
+      ...baseCtx,
+      skill: "account_info",
+      tool: { name: "get_account_summary", risk: "read", input: { customerId: "CUST-001" } },
+    });
+    expect(auth.valid).toBe(true);
+    expect(auth.parsed).toEqual({
+      decision: "allow",
+      reason: 'System One decision "allow" (confidence=0.950, p=0.970)',
+      confidence: 0.95,
+    });
+    expect(auth.tokensUsed).toBe(241);
+
+    const acc = await decider.decide("response_acceptance", {
+      ...baseCtx,
+      skill: "account_info",
+      draft: "Your balance is EUR 2,450.75.",
+    });
+    expect(acc.valid).toBe(true);
+    expect(acc.parsed).toEqual({ decision: "accept", confidence: 0.91 });
+    expect(acc.tokensUsed).toBeUndefined();
+
+    const denied = await decider.decide("tool_authorization", {
+      ...baseCtx,
+      skill: "account_info",
+      tool: { name: "get_account_summary", risk: "read", input: { customerId: "CUST-001" } },
+    });
+    expect(denied.valid).toBe(true);
+    expect(denied.parsed).toEqual({
+      decision: "deny",
+      reason: 'System One decision "deny" (confidence=0.940)',
+      confidence: 0.94,
+    });
+    expect(denied.tokensUsed).toBe(21);
+  });
+
+  it("rejects a System One response whose answer type is not choice", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            model: "strands-decider-E2B-gemma4-v2-2611",
+            answers: { skill_selection: { type: "noul", noul: 0.9 } },
+            usage: { input_tokens: 12, output_tokens: 0 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+
+    const decider = new TypedDecider({
+      adapter: new StrandsDeciderAdapter({
+        baseUrl: "http://localhost:8000",
+        model: "strands-decider-E2B-gemma4-v2-2611",
+      }),
+    });
+    const out = await decider.decide("skill_selection", baseCtx);
+    expect(out.valid).toBe(false);
+    expect(out.parsed).toBeNull();
   });
 
   it("throws a clear error on HTTP 500", async () => {
@@ -182,10 +361,50 @@ describe("StrandsDeciderAdapter", () => {
 
     const adapter = new StrandsDeciderAdapter({
       baseUrl: "http://localhost:8000",
-      model: "strands-decider",
+      model: "strands-decider-E2B-gemma4-v2-2611",
     });
 
     await expect(adapter.call("skill_selection", baseCtx)).rejects.toThrow(/HTTP 500/);
+  });
+});
+
+describe("createDeciderFromEnv", () => {
+  it("rejects an unknown DECIDER_PROVIDER", () => {
+    expect(() => createDeciderFromEnv({ DECIDER_PROVIDER: "strand" })).toThrow(/Unknown DECIDER_PROVIDER/);
+  });
+
+  it("falls back to default URL and /v1/systemone path when env values are empty", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          model: "strands-decider-E2B-gemma4-v2-2611",
+          answers: {
+            skill_selection: {
+              type: "choice",
+              choice: "account_info",
+              probabilities: { account_info: 0.9 },
+              confidence: 0.9,
+            },
+          },
+          usage: { input_tokens: 100, output_tokens: 1 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const decider = createDeciderFromEnv({
+      DECIDER_PROVIDER: "strands",
+      STRANDS_DECIDER_URL: "",
+      STRANDS_DECIDER_PATH: "",
+      STRANDS_DECIDER_MODEL: "",
+    });
+    const out = await decider.decide("skill_selection", baseCtx);
+
+    expect(out.valid).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("http://localhost:8000/v1/systemone");
+    expect((JSON.parse(String(init?.body)) as Record<string, unknown>)["model"]).toBeUndefined();
   });
 });
 

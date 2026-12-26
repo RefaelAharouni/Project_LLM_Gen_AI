@@ -114,15 +114,20 @@ async function main(): Promise<void> {
     ? llmModule.createLLMClient(config.llmProvider)
     : { generate: notPlugged(MODULES.llm.label) };
 
+  if (decision?.registerDecider) {
+    decision.registerDecider("rule", createBaselineDecider("rule", llm));
+    decision.registerDecider("llm", createBaselineDecider("llm", llm));
+  }
+
   const tracer = new Tracer(config.tracesDir);
   const engine = new WorkflowEngine({
     // rule and llm are our baselines, only the decider mode needs the decision module.
     getDecider: (mode: DecisionMode): Decider => {
-      if (mode !== "decider") return createBaselineDecider(mode, llm);
+      if (mode !== "decider") return decision?.registerDecider ? decision.getDecider(mode) : createBaselineDecider(mode, llm);
       return decision ? decision.getDecider(mode) : notPlugged(MODULES.decision.label)();
     },
     llm,
-    getTool: tools ? (name) => tools.getTool(name) : notPlugged(MODULES.tools.label),
+    getTool: tools ? (name) => tools.getTool(name): notPlugged(MODULES.tools.label),
     getSkill: skills ? (name) => skills.getSkill(name) : notPlugged(MODULES.skills.label),
     tracer,
     limits: config,
@@ -141,12 +146,22 @@ async function main(): Promise<void> {
     },
   });
 
+  const deciderProvider = (process.env.DECIDER_PROVIDER?.trim() || "strands").toLowerCase();
+  if (decision && config.decisionMode === "decider") { decision.getDecider("decider"); }
+  if (decision && deciderProvider === "mock") { 
+    console.warn("⚠️  [decision] DECIDER_PROVIDER=mock is active: do NOT use mock mode for evaluation benchmarks.");
+  }
+
   await app.listen({ port: config.port, host: config.host });
+
   console.log(
     `🏦 Bank advisor ready on http://localhost:${config.port} ` +
-      `(mode=${config.decisionMode}, MAX_STEPS=${config.maxSteps}, TIMEOUT_MS=${config.timeoutMs})`,
+      `(mode=${config.decisionMode}, deciderProvider=${deciderProvider}, llmProvider=${config.llmProvider}, ` +
+      `MAX_STEPS=${config.maxSteps}, TIMEOUT_MS=${config.timeoutMs})`,
   );
+  console.log(`   Thresholds: ${JSON.stringify(config.thresholds)}`);
   console.log(`   Traces: ${config.tracesDir}`);
+
 }
 
 main().catch((err: unknown) => {
