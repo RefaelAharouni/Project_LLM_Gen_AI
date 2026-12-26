@@ -19,7 +19,7 @@ def summarize(rows, price=None):
     times = sorted(row["latency_ms"] for row in valid)
     skill_ok = auth_ok = applicable = final_ok = all_ok = 0
     tp = fp = fn = failed = traces = invalid = attempts = retries = 0
-    tools = unnecessary = llm_calls = 0
+    tools = unnecessary = llm_calls = infra_errors = 0
     tokens = []
     for row in valid:
         expected, response = row["scenario"], row["response"]
@@ -54,7 +54,11 @@ def summarize(rows, price=None):
             kind, data = event["type"], event.get("data") or {}
             if kind == "decision":
                 attempts += 1
-                invalid += data.get("valid") is False
+                # The backend also sets valid=false when the call itself fails.
+                if "error" in data:
+                    infra_errors += 1
+                elif data.get("valid") is False:
+                    invalid += 1
                 usage.append(data.get("tokensUsed"))
             elif kind == "decision_retry":
                 retries += 1
@@ -77,8 +81,13 @@ def summarize(rows, price=None):
         "escalation_f1": ratio(2 * tp, 2 * tp + fp + fn),
         "mean_ms": mean(times) if n else None, "median_ms": median(times) if n else None,
         "p95_ms": times[math.ceil(.95 * n) - 1] if n else None,
-        "decision_attempts": attempts, "invalid_decisions": invalid if traces else None,
-        "invalid_rate": ratio(invalid, attempts), "retries": retries if traces else None,
+        "decision_attempts": attempts,
+        "decision_infra_errors": infra_errors if traces else None,
+        "decision_infra_error_rate": ratio(infra_errors, attempts),
+        "decision_outputs": attempts - infra_errors,
+        "invalid_decisions": invalid if traces else None,
+        "invalid_rate": ratio(invalid, attempts - infra_errors),
+        "retries": retries if traces else None,
         "draft_llm_calls": llm_calls if traces else None,
         "tool_calls": tools if traces else None,
         "excess_tool_calls": unnecessary if traces else None,

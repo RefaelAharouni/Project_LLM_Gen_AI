@@ -91,6 +91,8 @@ def main():
     parser.add_argument("--base-url", default="http://localhost:3000")
     parser.add_argument("--timeout", type=float, default=90)
     parser.add_argument("--results", type=Path, default=RESULTS)
+    parser.add_argument("--thresholds-file", type=Path,
+                        help="Record a copy of the active backend thresholds (does not configure the server)")
     parser.add_argument("--modes", nargs="+", choices=MODES, default=MODES)
     parser.add_argument("--reuse-dev", metavar="BATCH",
                         help="With --modes decider, copy comparable rule/llm dev runs into a new batch")
@@ -119,9 +121,17 @@ def main():
     base = args.base_url.rstrip("/")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     folder = args.results / args.dataset / stamp
-    folder.mkdir(parents=True)
     manifest = {"dataset": args.dataset, "modes": modes, "executed": args.modes,
                 "reused_from": args.reuse_dev, "base_url": base, "timeout": args.timeout}
+    if args.thresholds_file:
+        thresholds = json.loads(args.thresholds_file.read_text(encoding="utf-8"))
+        keys = {"skill_selection", "tool_authorization", "response_acceptance"}
+        if not isinstance(thresholds, dict) or set(thresholds) != keys or not all(
+            type(v) in (float, int) and 0 <= v <= 1 for v in thresholds.values()
+        ):
+            parser.error("Expected three decision thresholds between 0 and 1")
+        manifest["thresholds"] = thresholds
+    folder.mkdir(parents=True)
     (folder / "batch.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     print(f"Results: {folder}")
     failures = 0

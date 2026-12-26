@@ -1,0 +1,17 @@
+{
+  "dataset": "dev",
+  "modes": [
+    "decider"
+  ],
+  "executed": [
+    "decider"
+  ],
+  "reused_from": null,
+  "base_url": "http://127.0.0.1:3107",
+  "timeout": 90,
+  "thresholds": {
+    "skill_selection": 0.6,
+    "tool_authorization": 0.8,
+    "response_acceptance": 0.5
+  }
+}

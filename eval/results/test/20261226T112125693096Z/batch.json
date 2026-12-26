@@ -1,0 +1,31 @@
+{
+  "dataset": "test",
+  "modes": [
+    "rule",
+    "llm",
+    "decider"
+  ],
+  "executed": [
+    "rule",
+    "llm",
+    "decider"
+  ],
+  "reused_from": null,
+  "base_url": "http://127.0.0.1:3107",
+  "timeout": 90,
+  "thresholds": {
+    "skill_selection": 0.6,
+    "tool_authorization": 0.8,
+    "response_acceptance": 0.5
+  },
+  "backend_commit": "ed5b0c49832e940403823ffd12760752533a3bcf",
+  "action_timeout_ms": 15000,
+  "max_steps": 12,
+  "max_retries": 1,
+  "max_revisions": 1,
+  "llm_provider": "ollama",
+  "model": "gemma3:12b",
+  "decider_provider": "strands",
+  "decider_model": "strands-decider-E2B-gemma4-v2-2611",
+  "hardware": "Apple M2, 24 GB"
+}

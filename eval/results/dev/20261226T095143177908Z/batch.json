@@ -1,0 +1,14 @@
+{
+  "dataset": "dev",
+  "modes": [
+    "rule",
+    "llm",
+    "decider"
+  ],
+  "executed": [
+    "decider"
+  ],
+  "reused_from": "20261223T193050970558Z",
+  "base_url": "http://localhost:3000",
+  "timeout": 90
+}
