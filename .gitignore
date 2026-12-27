@@ -18,3 +18,5 @@ coverage/
 
 # Personal editor settings
 .vscode/
+
+strands_openapi.json
