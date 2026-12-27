@@ -16,7 +16,7 @@ from traces import FINAL_STATES, current_state, decisions_of, describe, load_tra
 
 API_URL = os.getenv("API_URL", "http://localhost:3000").rstrip("/")
 # One run can chain several actions of 15 s each, so we wait longer than one action.
-RUN_TIMEOUT_S = 120
+RUN_TIMEOUT_S = int(os.getenv("RUN_TIMEOUT_S", "300"))
 SHORT_TIMEOUT_S = 5
 
 HERE = Path(__file__).resolve().parent
@@ -41,8 +41,7 @@ def load_thresholds() -> dict[str, float]:
         return {}
 
 
-# ───────────── Backend ─────────────
-
+# Backend
 
 class ApiError(Exception):
     """An error with a message we can show to the user."""
@@ -65,7 +64,7 @@ def call_api(method: str, path: str, body: dict | None = None, timeout: float = 
     return payload
 
 
-# ───────────── Shared display ─────────────
+# Shared display
 
 
 def show_text(text: str) -> None:
@@ -100,7 +99,7 @@ def show_events(events: list[dict]) -> None:
             st.json(event)
 
 
-# ───────────── Live ─────────────
+# Live
 
 
 def refresh_trace(trace_id: str) -> None:
@@ -207,7 +206,7 @@ def live_page() -> None:
     show_events(events)
 
 
-# ───────────── Offline Replay ─────────────
+# Offline Replay
 
 
 def move(delta: int, total: int) -> None:
@@ -248,7 +247,7 @@ def replay_page() -> None:
     show_text(ticket_of(events))
     state = current_state(seen)
     if state in FINAL_STATES or state == "PENDING_HUMAN":
-        show_state(state, None)
+        show_state(state, seen[-1].get("data", {}).get("reason"))
     else:
         st.info(f"**{state}**")
     st.write(f"Now: {describe(seen[-1])}")
@@ -267,7 +266,7 @@ def replay_page() -> None:
     show_events(seen)
 
 
-# ───────────── Page ─────────────
+# Page
 
 st.set_page_config(page_title="Bank advisor", page_icon="🏦", layout="centered")
 st.title("Bank advisor")

@@ -307,6 +307,7 @@ export class WorkflowEngine {
     this.trace(run, "human_resume", {
       data: { action, ...(comment !== undefined && { comment }), pendingReason: pending.reason, subject: pending.subject },
     });
+
     run.pending = undefined;
 
     if (action === "escalate") return this.escalate(run, "human_escalated");
@@ -316,6 +317,8 @@ export class WorkflowEngine {
       this.transition(run, S.DONE, "rejected by a human");
       return;
     }
+
+    run.reason = undefined;
 
     if (pending.subject === "response") {
       run.finalResponse = pending.draft ?? run.draft;

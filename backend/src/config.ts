@@ -16,7 +16,7 @@ export type Thresholds = Record<DecisionPoint, number>;
 export const DEFAULT_THRESHOLDS: Thresholds = {
   skill_selection: 0.6,
   tool_authorization: 0.8,
-  response_acceptance: 0.7,
+  response_acceptance: 0.5,
 };
 
 const intFromEnv = (def: number) => z.coerce.number().int().positive().default(def);

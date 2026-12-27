@@ -31,8 +31,8 @@ def prepare() -> None:
     env = ROOT / ".env"
     if not env.exists():
         example = (ROOT / ".env.example").read_text(encoding="utf-8")
-        env.write_text(f"{example.rstrip()}\n\nDECIDER_PROVIDER=mock\n", encoding="utf-8")
-        print("Created .env with the fake LLM and the fake decider.")
+        env.write_text(example, encoding="utf-8")
+        print("Created .env from .env.example with Ollama and mock decider. Edit it to change providers.")
     if not (BACKEND / "node_modules").exists():
         npm = shutil.which("npm")
         if npm is None:

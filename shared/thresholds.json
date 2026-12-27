@@ -1,5 +1,5 @@
 {
     "skill_selection": 0.6,
     "tool_authorization": 0.8,
-    "response_acceptance": 0.7
+    "response_acceptance": 0.5
 }

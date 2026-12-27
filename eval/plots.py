@@ -25,8 +25,9 @@ CHARTS = {
     "latency": ("Request latency", [
         ("mean_ms", "Mean", "ms"), ("median_ms", "Median", "ms"),
         ("p95_ms", "95th percentile", "ms")]),
-    "errors": ("Invalid decisions and excess tool calls", [
+    "errors": ("Decision errors and excess tool calls", [
         ("invalid_rate", "Invalid decisions", "%"),
+        ("decision_infra_error_rate", "Infra errors", "%"),
         ("excess_tool_rate", "Excess tool calls", "%")]),
     "resources": ("Resource use per measured run", [
         ("mean_tokens", "Mean tokens", ""),
@@ -58,7 +59,8 @@ def draw(rows, name, title, panels, folder):
         for i, row in enumerate(rows):
             method = MODES.index(row["mode"])
             for j, (key, _, _) in enumerate(group):
-                value = float(row[key]) if row[key] else None
+                raw = row.get(key)
+                value = float(raw) if raw else None
                 if value is not None and (not math.isfinite(value) or value < 0 or
                                           (unit == "%" and value > 1)):
                     raise ValueError(f"Invalid value in {key}")
