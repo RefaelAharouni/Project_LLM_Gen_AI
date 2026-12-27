@@ -46,7 +46,7 @@ When a confidence score is lower than its threshold, the workflow stops and wait
 | `backend/src/config.ts` | Clarisse | reads `.env` and the thresholds | ✅ done |
 | `backend/src/tracing/` | Charles (format), Clarisse (writing) | JSONL traces | ✅ done |
 | `backend/src/decision/` | Refaël | decision schemas, Strands Decider, `getDecider` | ✅ done |
-| `backend/src/llm/` | William | Ollama / Gemini / mock client, `createLLMClient` | ✅ done, Gemini to test with a real key |
+| `backend/src/llm/` | William | Ollama / Gemini / mock client, `createLLMClient` | ✅ done (Ollama tested live) |
 | `backend/src/skills/` | William | the 3 skills and their prompts, `getSkill` | ✅ done |
 | `backend/src/tools/` | William | the 4 tools with fake data and permissions, `getTool` | ✅ done |
 | `backend/src/baselines/` | William | `RuleBasedDecider` and `LLMBasedDecider` (`rule` and `llm` modes) | ✅ done |
@@ -90,7 +90,7 @@ We choose it with `LLM_PROVIDER` in `.env`:
 | --- | --- | --- |
 | `mock` | to develop without a model. The answer is fixed, so the `llm` mode always ends in `ESCALATED` | nothing |
 | `ollama` | the one we use for the project, because it is free and runs on the computer | install [Ollama](https://ollama.com), then run `ollama pull gemma3:12b` (about 8 GB of video memory) |
-| `gemini` | if the computer is too slow | put a key in `GEMINI_API_KEY` (default model: "gemini-3.5-flash-lite") |
+| `gemini` | if the computer is too slow | optional (not tested live, only OLLAMA was tested): put a key in `GEMINI_API_KEY` (default model: "gemini-3.5-flash-lite") |
 
 With Ollama, the first answer takes about 10 s because it has to load the model, so it is better to send one question before a demo.
 
