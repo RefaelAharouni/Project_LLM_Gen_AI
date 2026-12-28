@@ -2,67 +2,7 @@
 
 ## DIA 1 - Charles - Clarisse - Eva - Refaël - William
 
-Context: an online bank advisor that answers customers with an AI.
-The AI cannot act on its own: every action is checked before it runs,
-and risky actions (blocking a card, sending a loan application) wait for a human's approval.
-All data is fake.
-
-## I. How it works
-
-| The customer asks about… | The AI can… | Human approval needed? |
-| --- | --- | --- |
-| their account | check the balance and transactions | no |
-| a loan | simulate the loan | no |
-| a loan | send the loan application | **yes** |
-| their card | block the card | **yes** |
-
-Any other request is passed on to a human advisor.
-Risky actions always need a human's approval, even if the AI says yes.
-Each request goes through fixed steps; the workflow checks the rules at every step and stops after 12 steps or `TIMEOUT_MS` (equal to 60s by default in `.env.example`, 15s on GPU and 150s on 16GB CPU) per action.
-
-<br><br>
-
-### &nbsp;&nbsp;&nbsp;A. Confidence thresholds
-
-Configured in `shared/thresholds.json` (fallback defaults in `backend/src/config.ts`):
-
-| Decision point | Threshold |
-|---|---|
-| skill_selection | 0.6 |
-| tool_authorization | 0.8 |
-| response_acceptance | 0.5 |
-
-When a confidence score is lower than its threshold, the workflow stops and waits for human approval ("PENDING_HUMAN") in interactive mode. It escalates in batch mode ("/eval").
-
-<br><br>
-
-### &nbsp;&nbsp;&nbsp;B. Folders and owners
-
-| Folder | Owner | Content | Status |
-| --- | --- | --- | --- |
-| `backend/src/contracts/` | Clarisse | `types.ts`: types shared by all the modules | ✅ done |
-| `backend/src/workflow/` | Clarisse | state machine, guards, engine, storage of the runs | ✅ done |
-| `backend/src/api/` | Clarisse | Fastify server and routes | ✅ done |
-| `backend/src/config.ts` | Clarisse | reads `.env` and the thresholds | ✅ done |
-| `backend/src/tracing/` | Charles (format), Clarisse (writing) | JSONL traces | ✅ done |
-| `backend/src/decision/` | Refaël | decision schemas, Strands Decider, `getDecider` | ✅ done |
-| `backend/src/llm/` | William | Ollama / Gemini / mock client, `createLLMClient` | ✅ done (Ollama tested live) |
-| `backend/src/skills/` | William | the 3 skills and their prompts, `getSkill` | ✅ done |
-| `backend/src/tools/` | William | the 4 tools with fake data and permissions, `getTool` | ✅ done |
-| `backend/src/baselines/` | William | `RuleBasedDecider` and `LLMBasedDecider` (`rule` and `llm` modes) | ✅ done |
-| `backend/scripts/` | William | test used to choose the model, with the raw outputs | ✅ done |
-| `backend/tests/` | Clarisse, Refaël, William (unit), Charles (integration) | Vitest tests (`tests/fakes/`: fake modules) | ✅ done |
-| `shared/thresholds.json` | Refaël | Tuned confidence thresholds (0.6, 0.8, and 0.5) | ✅ done |
-| `shared/dataset/` | Eva | `dev.jsonl` and `test.jsonl` | ✅ done |
-| `eval/` | Eva | evaluation script, metrics, notebook, charts | ✅ done |
-| `frontend/` | Charles | Streamlit app (Live and Offline Replay) and 4 demo traces | ✅ done |
-| `start.py` | Charles | starts the backend and the Streamlit app with one command | ✅ done |
-| `docs/` | everyone | the professor's subject and the report | 🟡 parts 1, 2 and 3 done |
-| `README.md`, `.env.example`, `.gitignore` | Clarisse | configuration and documentation of the project | ✅ done |
-
-<br><br>
-
-## II. Installation
+## I. Installation
 
 You need Node.js 20 or newer, and Python 3.10 or newer for the Streamlit app and evaluation scripts.
 
@@ -118,7 +58,7 @@ STRANDS_DECIDER_API_KEY=
 
 <br><br>
 
-## III. Run the project
+## II. Run the project
 
 ### &nbsp;&nbsp;&nbsp;A. Everything with one command
 
@@ -209,7 +149,7 @@ python -m streamlit run app.py
 
 <br><br>
 
-## IV. Tests
+## III. Tests
 
 ### &nbsp;&nbsp;&nbsp;A. The commands
 The tests do not need any server or model.
@@ -236,7 +176,7 @@ npx tsx scripts/test-strands-e2e.ts # tests GET /health, POST /eval (mode: "deci
 
 <br><br>
 
-## V. Evaluation
+## IV. Evaluation
 
 ### &nbsp;&nbsp;&nbsp;A. Commands
 All 30 annotated fictional scenarios live in `shared/dataset` (10 in `dev.jsonl` and the other 20 in `test.jsonl`).
@@ -278,7 +218,7 @@ Moreover, "TypedDecider" and "LLMBasedDecider" have the same "parseAndValidateDe
 
 <br><br>
 
-## VI. Requests to try
+## V. Requests to try
 
 The customers write in English, because the keywords, the prompts and the answers are in English.
 
